@@ -1,0 +1,33 @@
+# Ferienplaner
+
+Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos (`img/`).
+
+- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 4)
+- **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
+
+## Funktionen (Stand 21.11.2026)
+
+**Assistent in 5 Schritten**
+1. Reiseziel: Land, Region, Stadt; Ein Ziel / Rundreise / Kombination; Art der Ferien; Planungsumfang (Anreise & Unterkunft und/oder Programm vor Ort)
+2. Reiseart: privat, geschäftlich oder beides (Arbeitstage); Mitreisende inkl. Familie mit Kinderalter und „Mit Hund“
+3. Zeit & Anreise: Datum, Nächte, Abreiseort; mögliche Verkehrsmittel mit Reisezeit (ohne Empfehlung); bei Flug: Weg zum Flughafen und Abflughafen
+4. Präferenzen: Interessen, Tempo, Budget, Unterkunft, besondere Wünsche, Notizen, Währung
+5. Vorschlag: Tagesplan, Bildergalerie, Unterkünfte, Kostenschätzung, Plattformen
+
+**Vorschlag verfeinern**
+- Programmpunkte ersetzen/entfernen/hinzufügen, Nächte pro Station, Stationen hinzufügen/entfernen, Alternativen
+- Tabs „Alles“ / „Anreise & Unterkunft“ / „Programm vor Ort“ mit Status (Offen, In Abklärung, Erledigt)
+- Anbieter (z.B. Google Flights, Skyscanner) mit ✕ überall ausblendbar
+- KI-Plan und Anpassungen per Freitext über Claude (nur in der veröffentlichten Version, Capability `sample`)
+
+**Anbieter-Links:** Booking.com, Hotels.com, Airbnb, GetYourGuide, Uber, Google Flights, Skyscanner, Trainline, SBB, DB, FlixBus, Rentalcars, Direct Ferries, Tripadvisor, Google Maps
+
+## Aufbau
+
+- `index.html` – Styles, Wissensbasis (33 Städte, Regionen, Abreiseorte, `IMAGES`) und App-Logik
+- `img/*.jpg` – Fotos von Wikimedia Commons, nur freie Lizenzen (CC BY, CC BY-SA, CC0)
+- `img/credits.json` – Urheber, Lizenz und Quelle je Foto (werden in der App angezeigt)
+
+## Neu veröffentlichen
+
+Im Claude-Chat das Artifact mit `index.html` und allen `img/*.jpg` als Dateien unter derselben URL aktualisieren.

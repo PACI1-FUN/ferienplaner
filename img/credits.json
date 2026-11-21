@@ -1,0 +1,266 @@
+{
+ "Paris": {
+  "file": "img/paris.jpg",
+  "title": "File:Paris - The Eiffel Tower in spring - 2307.jpg",
+  "author": "Jorge Royan",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg"
+ },
+ "Nizza": {
+  "file": "img/nizza.jpg",
+  "title": "File:Nice from Castle Hill 01.jpg",
+  "author": "Spike",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Nice_from_Castle_Hill_01.jpg"
+ },
+ "Rom": {
+  "file": "img/rom.jpg",
+  "title": "File:Colosseum in Rome, Italy - April 2007.jpg",
+  "author": "Diliff",
+  "license": "CC BY-SA 2.5",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg"
+ },
+ "Florenz": {
+  "file": "img/florenz.jpg",
+  "title": "File:Florence Cathedral seen from Piazzale Michelangelo night dllu.jpg",
+  "author": "Dllu",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Florence_Cathedral_seen_from_Piazzale_Michelangelo_night_dllu.jpg"
+ },
+ "Venedig": {
+  "file": "img/venedig.jpg",
+  "title": "File:Panorama of Canal Grande and Ponte di Rialto, Venice - September 2017.jpg",
+  "author": "Martin Falbisoner",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Panorama_of_Canal_Grande_and_Ponte_di_Rialto,_Venice_-_September_2017.jpg"
+ },
+ "Mailand": {
+  "file": "img/mailand.jpg",
+  "title": "File:Milano, Duomo with Milan Cathedral and Galleria Vittorio Emanuele II, 2016.jpg",
+  "author": "Steffen Schmitz",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Milano,_Duomo_with_Milan_Cathedral_and_Galleria_Vittorio_Emanuele_II,_2016.jpg"
+ },
+ "Barcelona": {
+  "file": "img/barcelona.jpg",
+  "title": "File:Sagrada Familia March 2015-10a.jpg",
+  "author": "Alvesgaspar",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg"
+ },
+ "Madrid": {
+  "file": "img/madrid.jpg",
+  "title": "File:Plaza Mayor de Madrid - 01.jpg",
+  "author": "Carlos Delgado",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Plaza_Mayor_de_Madrid_-_01.jpg"
+ },
+ "Sevilla": {
+  "file": "img/sevilla.jpg",
+  "title": "File:Plaza de España (Sevilla) - 01.jpg",
+  "author": "Carlos Delgado",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg"
+ },
+ "Palma": {
+  "file": "img/palma.jpg",
+  "title": "File:Kathedrale von Palma II.jpg",
+  "author": "Thomas Wolf, www.foto-tw.de",
+  "license": "CC BY-SA 3.0 de",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:Kathedrale_von_Palma_II.jpg"
+ },
+ "Lissabon": {
+  "file": "img/lissabon.jpg",
+  "title": "File:Alfama, Lisbon (DSC03367).jpg",
+  "author": "Matti Blume",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:Alfama,_Lisbon_(DSC03367).jpg"
+ },
+ "Porto": {
+  "file": "img/porto.jpg",
+  "title": "File:View of Ribeira from Cais de Gaia, 20250605 1628 9890.jpg",
+  "author": "Jakub Hałun",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:View_of_Ribeira_from_Cais_de_Gaia,_20250605_1628_9890.jpg"
+ },
+ "London": {
+  "file": "img/london.jpg",
+  "title": "File:London, Tower Bridge -- 2016 -- 4676.jpg",
+  "author": "Dietmar Rabich",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:London,_Tower_Bridge_--_2016_--_4676.jpg"
+ },
+ "Edinburgh": {
+  "file": "img/edinburgh.jpg",
+  "title": "File:Edinburgh Castle from Esplanade 20211019.jpg",
+  "author": "Daniel Kraft",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_from_Esplanade_20211019.jpg"
+ },
+ "Amsterdam": {
+  "file": "img/amsterdam.jpg",
+  "title": "File:Water reflection of canal houses at blue hour in Damrak Amsterdam the Netherlands.jpg",
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_canal_houses_at_blue_hour_in_Damrak_Amsterdam_the_Netherlands.jpg"
+ },
+ "Berlin": {
+  "file": "img/berlin.jpg",
+  "title": "File:Brandenburger Tor nachts.jpg",
+  "author": "Thomas Wolf, www.foto-tw.de",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_nachts.jpg"
+ },
+ "Hamburg": {
+  "file": "img/hamburg.jpg",
+  "title": "File:Elbphilharmonie Eastside View With Sandtorkai Quay Magellan Terraces Sandtorpark 2022-06-04 16-32.jpg",
+  "author": "Axel Tschentscher",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Elbphilharmonie_Eastside_View_With_Sandtorkai_Quay_Magellan_Terraces_Sandtorpark_2022-06-04_16-32.jpg"
+ },
+ "Wien": {
+  "file": "img/wien.jpg",
+  "title": "File:Schoenbrunn Palace as seen from Neptune Fountain, September 2016.jpg",
+  "author": "Martin Falbisoner",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Schoenbrunn_Palace_as_seen_from_Neptune_Fountain,_September_2016.jpg"
+ },
+ "Prag": {
+  "file": "img/prag.jpg",
+  "title": "File:North view of Charles Bridge from Mánesův most, Prague 20160808 1.jpg",
+  "author": "DXR",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:North_view_of_Charles_Bridge_from_M%C3%A1nes%C5%AFv_most,_Prague_20160808_1.jpg"
+ },
+ "Budapest": {
+  "file": "img/budapest.jpg",
+  "title": "File:HUN-2015-Budapest-Hungarian Parliament (Budapest) 2015-02.jpg",
+  "author": "Godot13",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:HUN-2015-Budapest-Hungarian_Parliament_(Budapest)_2015-02.jpg"
+ },
+ "Kopenhagen": {
+  "file": "img/kopenhagen.jpg",
+  "title": "File:Kopenhagen (DK), Nyhavn -- 2017 -- 1711.jpg",
+  "author": "Dietmar Rabich",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Kopenhagen_(DK),_Nyhavn_--_2017_--_1711.jpg"
+ },
+ "Zürich": {
+  "file": "img/zuerich.jpg",
+  "title": "File:Zürich view Quaibrücke 20200702.jpg",
+  "author": "Daniel Kraft",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_view_Quaibr%C3%BCcke_20200702.jpg"
+ },
+ "Luzern": {
+  "file": "img/luzern.jpg",
+  "title": "File:Luzern Kapellbruecke.jpg",
+  "author": "Ikiwaner",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Luzern_Kapellbruecke.jpg"
+ },
+ "Zermatt": {
+  "file": "img/zermatt.jpg",
+  "title": "File:CH.VS.Zermatt 2021-10-17 Matterhorn 8726.jpg",
+  "author": "Roy Egloff",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg"
+ },
+ "Genf": {
+  "file": "img/genf.jpg",
+  "title": "File:Jet d'eau, Geneva.jpg",
+  "author": "John Samuel",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Jet_d%27eau,_Geneva.jpg"
+ },
+ "Athen": {
+  "file": "img/athen.jpg",
+  "title": "File:Attica 06-13 Athens 50 View from Philopappos - Acropolis Hill.jpg",
+  "author": "A.Savin",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Athens_50_View_from_Philopappos_-_Acropolis_Hill.jpg"
+ },
+ "Dubrovnik": {
+  "file": "img/dubrovnik.jpg",
+  "title": "File:Dubrovnik Old Town 1.jpg",
+  "author": "kallerna",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Dubrovnik_Old_Town_1.jpg"
+ },
+ "Istanbul": {
+  "file": "img/istanbul.jpg",
+  "title": "File:Hagia Sophia Mars 2013.jpg",
+  "author": "Arild Vågen",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Mars_2013.jpg"
+ },
+ "Tokio": {
+  "file": "img/tokio.jpg",
+  "title": "File:Tokyo Tower, Minato City.jpg",
+  "author": "David Kernan",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg"
+ },
+ "Dubai": {
+  "file": "img/dubai.jpg",
+  "title": "File:Burj Khalifa Night View 01.jpg",
+  "author": "Sergei Gussev",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_Night_View_01.jpg"
+ },
+ "München": {
+  "file": "img/muenchen.jpg",
+  "title": "File:Frauenkirche and Neues Rathaus Munich March 2013.JPG",
+  "author": "Martin Falbisoner",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Frauenkirche_and_Neues_Rathaus_Munich_March_2013.JPG"
+ },
+ "Interlaken": {
+  "file": "img/interlaken.jpg",
+  "title": "File:5506 - Iseltwald - Brienzersee.JPG",
+  "author": "Andrew Bossi",
+  "license": "CC BY-SA 2.5",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:5506_-_Iseltwald_-_Brienzersee.JPG"
+ },
+ "New York": {
+  "file": "img/new-york.jpg",
+  "title": "File:View of Empire State Building from Rockefeller Center New York City dllu.jpg",
+  "author": "Dllu",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg"
+ }
+}
