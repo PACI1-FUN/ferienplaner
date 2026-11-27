@@ -6,7 +6,7 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 - **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 6)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
-## Funktionen (Stand 21.11.2026)
+## Funktionen (Stand 27.11.2026)
 
 **Assistent in 5 Schritten**
 1. Reiseziel: Land, Region, Stadt; Ein Ziel / Rundreise / Kombination; Art der Ferien; Planungsumfang (Anreise & Unterkunft und/oder Programm vor Ort)
@@ -20,6 +20,8 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 - Tabs „Alles“ / „Anreise & Unterkunft“ / „Programm vor Ort“ mit Status (Offen, In Abklärung, Erledigt)
 - Anbieter (z.B. Google Flights, Skyscanner) mit ✕ überall ausblendbar
 - KI-Plan und Anpassungen per Freitext über Claude (nur in der veröffentlichten Version, Capability `sample`)
+
+**Design:** violetter Hintergrund, dunkle Karten, Linien-Icons in schwarzen Kreisen, Navigation unten auf dem Handy
 
 **Anbieter-Links:** Booking.com, Hotels.com, Airbnb, GetYourGuide, Uber, Google Flights, Skyscanner, Trainline, SBB, DB, FlixBus, Rentalcars, Direct Ferries, Tripadvisor, Google Maps
 
