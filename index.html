@@ -42,6 +42,7 @@ a { color: var(--accent); }
 .layout > div { min-width: 0; }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; max-width: 980px; margin: 0 auto; }
+.top-actions { display: flex; gap: 8px; }
 .top-actions button { white-space: nowrap; }
 .brand { font-weight: 700; font-size: 18px; display: flex; gap: 8px; align-items: center; }
 .logo { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ico-bg); color: var(--c-lilac); border: 1px solid var(--border); }
@@ -175,6 +176,25 @@ button.small, a.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; 
 
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding-block: 20px 30px; }
 
+/* App-Navigation unten (Handy) */
+.bottomnav { display: none; }
+#installBtn[hidden] { display: none; }
+@media (max-width: 700px) {
+  .stepper { display: none; }
+  body { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .bottomnav {
+    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: var(--surface-2); border-top: 1px solid var(--border); border-radius: 28px 28px 0 0;
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  }
+  .bottomnav button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; color: var(--muted); font: 500 11.5px var(--font-body); padding: 4px 0; cursor: pointer; }
+  .bottomnav .bi { display: grid; place-items: center; width: 52px; height: 38px; border-radius: 14px; }
+  .bottomnav .bi svg { width: 24px; height: 24px; }
+  .bottomnav button.active { color: var(--text); font-weight: 600; }
+  .bottomnav button.active .bi { background: var(--text); color: var(--ico-bg); }
+  .bottomnav button:disabled { opacity: .4; cursor: default; }
+}
+
 /* Bilder */
 .thumb { width: 64px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface-2); }
 .thumb.ph { display: grid; place-items: center; font: 600 16px var(--font-head); color: var(--accent); background: var(--accent-2); }
@@ -242,6 +262,7 @@ input, select, textarea { background: var(--surface-2); border-radius: 14px; }
 <header class="topbar">
   <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span> Ferienplaner</div>
   <div class="top-actions">
+    <button class="secondary" id="installBtn" type="button" hidden>App installieren</button>
     <button class="ghost" id="resetBtn" type="button">Neu starten</button>
   </div>
 </header>
@@ -251,6 +272,8 @@ input, select, textarea { background: var(--surface-2); border-radius: 14px; }
 <main id="app" class="container"></main>
 
 <footer class="foot">Vorschläge sind Inspiration – Preise, Öffnungszeiten und Verfügbarkeit bitte beim jeweiligen Anbieter prüfen.</footer>
+
+<nav class="bottomnav" id="bottomnav" aria-label="Schritte"></nav>
 
 <script>
 // Wissensbasis: Städte mit Koordinaten und Sehenswürdigkeiten
@@ -1112,7 +1135,11 @@ function navButtons(nextLabel = 'Weiter →', canNext = true) {
   </div>`;
 }
 
+const STEP_SHORT = ['Ziel', 'Reiseart', 'Anreise', 'Wünsche', 'Plan'];
 function renderStepper() {
+  const bn = document.getElementById('bottomnav');
+  if (bn) bn.innerHTML = STEP_SHORT.map((t, i) =>
+    `<button type="button" data-action="goto" data-value="${i}" class="${i === state.step ? 'active' : ''}" ${i > state.maxStep ? 'disabled' : ''} ${i === state.step ? 'aria-current="step"' : ''}><span class="bi" aria-hidden="true">${iconFor(STEP_ICONS[i])}</span>${t}</button>`).join('');
   stepper.innerHTML = STEPS.map((t, i) =>
     `<button type="button" data-action="goto" data-value="${i}" class="${i === state.step ? 'active' : ''} ${i < state.step ? 'done' : ''}" ${i > state.maxStep ? 'disabled' : ''}><span class="emo" aria-hidden="true">${iconFor(STEP_ICONS[i])}</span>${t}</button>`).join('');
 }
@@ -1807,6 +1834,23 @@ document.getElementById('resetBtn').addEventListener('click', e => {
   aiCtl?.abort(); aiMsg = null; aiWish = '';
   state = defaultState(); render();
 });
+
+/* ---------- Web-App: Offline & Installation (nur ausserhalb von Claude) ---------- */
+if (!window.claude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e;
+  const b = document.getElementById('installBtn'); if (b) b.hidden = false;
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch {}
+  installEvt = null; document.getElementById('installBtn').hidden = true;
+});
+window.addEventListener('appinstalled', () => { const b = document.getElementById('installBtn'); if (b) b.hidden = true; toast('Ferienplaner wurde installiert'); });
 
 render();
 </script>

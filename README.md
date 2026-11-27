@@ -2,7 +2,7 @@
 
 Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos (`img/`).
 
-- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 5)
+- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 6)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
 ## Funktionen (Stand 21.11.2026)
@@ -27,6 +27,22 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 - `index.html` – Styles, Wissensbasis (33 Städte, Regionen, Abreiseorte, `IMAGES`) und App-Logik
 - `img/*.jpg` – Fotos von Wikimedia Commons, nur freie Lizenzen (CC BY, CC BY-SA, CC0)
 - `img/credits.json` – Urheber, Lizenz und Quelle je Foto (werden in der App angezeigt)
+
+## Eigenständige Web-App (installierbar)
+
+`webapp/` ist die fertige Web-App für jeden statischen Webhoster mit HTTPS (z.B. GitHub Pages, Netlify, Cloudflare Pages):
+- installierbar auf Handy und Computer („Zum Home-Bildschirm“ bzw. Knopf „App installieren“)
+- offline nutzbar (Service Worker speichert App und Fotos)
+- Navigation unten auf dem Handy, App-Icon, Vollbild ohne Browserleiste
+- ohne KI-Plan: Claude steht nur in der veröffentlichten Claude-Version zur Verfügung
+
+Nach Änderungen an `index.html` neu bauen (macOS):
+
+```bash
+python3 tools/build_webapp.py
+```
+
+Lokal testen: `cd webapp && python3 -m http.server 8765`, dann http://localhost:8765 öffnen.
 
 ## Neu veröffentlichen
 

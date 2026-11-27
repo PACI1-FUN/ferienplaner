@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="de">
+<head>
+<title>Ferienplaner</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: Assistent in Karten, Vorschlag als Tagesplan mit Seitenleiste zum Verfeinern */
+:root {
+  /* Eine Welt: violetter Grund, dunkle Karten mit feinem Rand, Linien-Icons in schwarzen Kreisen, Flieder-Buttons */
+  --bg: #2a1a3b;
+  --bg-2: #1f1430;
+  --surface: #25222b;
+  --surface-2: #1d1b22;
+  --text: #f4f0f8;
+  --muted: #b7afc2;
+  --border: #5b5566;
+  --accent: #b9a0c8;
+  --accent-2: #3b2e4b;
+  --accent-text: #2c0f40;
+  --ico-bg: #141217;
+  --c-red: #ef8b8b; --c-blue: #8fb4e3; --c-lilac: #cdb4e2; --c-mint: #8fd8b6; --c-sun: #f2d37c; --c-peach: #f4b28c; --c-white: #f4f0f8;
+  --warn: #f2b066;
+  --danger: #f08a8a;
+  --radius: 24px;
+  --shadow: none;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-head: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg) radial-gradient(1200px 600px at 50% -10%, #4a2d66 0%, var(--bg) 60%, var(--bg-2) 100%) fixed; color: var(--text); line-height: 1.5; font-size: 15px; min-height: 100vh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3, .brand { font-family: var(--font-head); text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+.container { max-width: 980px; margin: 0 auto; padding-block: 0 48px; }
+.layout > div { min-width: 0; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; max-width: 980px; margin: 0 auto; }
+.top-actions { display: flex; gap: 8px; }
+.top-actions button { white-space: nowrap; }
+.brand { font-weight: 700; font-size: 18px; display: flex; gap: 8px; align-items: center; }
+.logo { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ico-bg); color: var(--c-lilac); border: 1px solid var(--border); }
+.logo svg { width: 22px; height: 22px; }
+.emo { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ico-bg); color: var(--c-lilac); flex: none; vertical-align: middle; }
+.emo svg { width: 15px; height: 15px; }
+.chip .emo { margin-left: -6px; }
+.chip.on .emo { color: var(--c-white); }
+
+.stepper { display: flex; gap: 6px; max-width: 980px; margin: 0 auto 18px; overflow-x: auto; }
+.stepper button {
+  flex: 1 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  padding: 8px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.stepper button:hover:not(:disabled) .emo { transform: scale(1.3) rotate(-10deg); }
+.stepper button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.stepper button.done { color: var(--text); }
+.stepper button:disabled { opacity: .5; cursor: default; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.card h2 { margin: 0 0 4px; font-size: 21px; }
+.card h3 { margin: 18px 0 8px; font-size: 15px; }
+.lead { color: var(--muted); margin: 0 0 14px; }
+.hint { color: var(--muted); font-size: 13px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 14px;
+  border-radius: 999px; cursor: pointer; font-size: 14px; display: inline-flex; gap: 6px; align-items: center;
+}
+.chip:hover { border-color: var(--accent); }
+.chip.on { background: var(--accent-2); border-color: var(--accent); color: var(--text); font-weight: 600; }
+.chip .sub { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; }
+.field label { font-size: 13px; color: var(--muted); }
+input, select, textarea {
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 12px; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea { min-height: 70px; resize: vertical; }
+
+button.primary, button.secondary, button.ghost, a.btn {
+  font: inherit; border-radius: 10px; padding: 9px 16px; cursor: pointer; border: 1px solid transparent; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+}
+button.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.primary:disabled { opacity: .45; cursor: not-allowed; }
+button.secondary, a.btn { background: var(--surface); color: var(--text); border-color: var(--border); }
+button.secondary:hover, a.btn:hover { border-color: var(--accent); }
+button.ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+button.small, a.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
+.nav-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; }
+
+.dest-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.dest-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.dest-item .name { font-weight: 600; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--accent-2); color: var(--text); border: 1px solid var(--border); }
+.badge.warn { color: var(--warn); }
+.dest-item .resolved { color: var(--muted); font-size: 13px; flex: 1; }
+.icon-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; padding: 2px 6px; border-radius: 6px; }
+.icon-btn:hover { color: var(--danger); background: var(--surface); }
+
+.note { border-left: 3px solid var(--accent); background: var(--accent-2); padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-top: 12px; }
+.note.warn { border-color: var(--warn); }
+
+/* Vorschlag */
+.plan-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.facts span { background: var(--surface-2); border: 1px solid var(--border); padding: 3px 10px; border-radius: 999px; font-size: 13px; }
+.route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 4px; font-size: 14px; }
+.route .stop { background: var(--accent-2); border: 1px solid var(--accent); padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+.route .arrow { color: var(--muted); }
+
+.layout { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: start; }
+@media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .refine { position: static !important; } }
+.refine { position: sticky; top: 12px; }
+.refine .card { padding: 16px; }
+.refine h3:first-child { margin-top: 0; }
+.seg { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.seg button { flex: 1; border: none; background: var(--surface); color: var(--text); padding: 7px 4px; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.stop-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+.stop-ctrl:last-child { border-bottom: none; }
+.stop-ctrl .ctrls { display: flex; gap: 4px; align-items: center; }
+
+.day { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; background: var(--surface); }
+.day-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.day-head .t { font-weight: 700; }
+.day-head .d { color: var(--muted); font-size: 13px; }
+.items { padding: 4px 14px; }
+.item { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: start; }
+.item:last-child { border-bottom: none; }
+.item .ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--ico-bg); color: var(--c-white); }
+.item .ico svg { width: 22px; height: 22px; }
+.item.sight .ico { color: var(--c-red); }
+.item.food .ico { color: var(--c-peach); }
+.item.travel .ico, .item.airport .ico { color: var(--c-lilac); }
+.item.checkin .ico, .item.checkout .ico { color: var(--c-mint); }
+.item.work .ico { color: var(--c-blue); }
+.item.free .ico { color: var(--c-sun); }
+.stepper .emo { margin-right: 6px; width: 22px; height: 22px; }
+.stepper .emo svg { width: 13px; height: 13px; }
+.item .title { font-weight: 600; }
+.item .desc { color: var(--muted); font-size: 13px; }
+.item .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.item .links a { font-size: 12px; text-decoration: none; border: 1px solid var(--border); padding: 2px 9px; border-radius: 999px; color: var(--text); background: var(--surface); }
+.item .links a:hover { border-color: var(--accent); color: var(--accent); }
+.item .links a.gyg { border-color: #ff5533; color: #ff5533; }
+.item .acts { display: flex; gap: 2px; }
+.item.work .title { color: var(--muted); }
+.tag { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+.day-foot { padding: 8px 14px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+.stays { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.stay { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-2); }
+.stay .links, .platforms .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+.platforms { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.platform { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: var(--text); background: var(--surface); }
+.platform:hover { border-color: var(--accent); }
+.platform b { font-size: 15px; }
+.platform span { font-size: 12px; color: var(--muted); }
+
+.cost { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cost td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.cost td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.cost tr.total td { font-weight: 700; border-bottom: none; }
+
+.foot { text-align: center; color: var(--muted); font-size: 12px; padding-block: 20px 30px; }
+
+/* App-Navigation unten (Handy) */
+.bottomnav { display: none; }
+#installBtn[hidden] { display: none; }
+@media (max-width: 700px) {
+  .stepper { display: none; }
+  body { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .bottomnav {
+    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: var(--surface-2); border-top: 1px solid var(--border); border-radius: 28px 28px 0 0;
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  }
+  .bottomnav button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; color: var(--muted); font: 500 11.5px var(--font-body); padding: 4px 0; cursor: pointer; }
+  .bottomnav .bi { display: grid; place-items: center; width: 52px; height: 38px; border-radius: 14px; }
+  .bottomnav .bi svg { width: 24px; height: 24px; }
+  .bottomnav button.active { color: var(--text); font-weight: 600; }
+  .bottomnav button.active .bi { background: var(--text); color: var(--ico-bg); }
+  .bottomnav button:disabled { opacity: .4; cursor: default; }
+}
+
+/* Bilder */
+.thumb { width: 64px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface-2); }
+.thumb.ph { display: grid; place-items: center; font: 600 16px var(--font-head); color: var(--accent); background: var(--accent-2); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 14px; }
+.place { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.place .img, .place .ph { aspect-ratio: 16 / 10; width: 100%; display: block; object-fit: cover; background: var(--surface-2); }
+.place .ph { display: grid; place-items: center; font: 600 28px var(--font-head); color: var(--accent); background: var(--accent-2); }
+.place .cap { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+.credit { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+.credit a { color: inherit; }
+.stay .img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 8px; background: var(--surface-2); }
+
+/* Tabs & Status */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+.tab { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; }
+.tab.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.part-status { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.part-status label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.part-status select { width: auto; padding: 4px 8px; font-size: 13px; }
+.st-erledigt { color: var(--accent); font-weight: 600; }
+
+/* Anbieter */
+.platform-wrap { position: relative; display: flex; }
+.platform-wrap .platform { flex: 1; padding-right: 34px; }
+.platform-wrap .x { position: absolute; top: 6px; right: 6px; }
+.prov-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Vorbild-Stil */
+.btn-ic { display: inline-grid; width: 18px; height: 18px; }
+.btn-ic svg { width: 18px; height: 18px; }
+.day { border-radius: var(--radius); }
+.day-head { background: transparent; }
+.chip, .tab, .stepper button { border-color: var(--border); background: var(--surface); }
+.chip { padding: 7px 14px 7px 12px; }
+button.primary { border-radius: 999px; padding: 11px 22px; border: 2px solid #cdb9d9; font-weight: 600; }
+button.secondary, a.btn, button.ghost { border-radius: 999px; }
+input, select, textarea { background: var(--surface-2); border-radius: 14px; }
+.dest-item, .stay, .place, .platform { border-radius: 18px; }
+.platform b::after { content: ""; }
+.item .links a { background: var(--surface-2); }
+.badge { background: var(--accent-2); color: var(--text); }
+.ai-card { background: var(--surface); }
+
+/* KI */
+.ai-card { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-2), var(--surface) 70%); }
+.ai-card .ai-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.ai-card ul { margin: 8px 0 0; padding-left: 20px; }
+.ai-card li { margin: 3px 0; font-size: 14px; }
+.ai-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: flex-start; }
+.ai-row textarea { flex: 1 1 260px; min-height: 44px; }
+.ai-busy { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.ai-badge { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+#copyBox { width: 100%; min-height: 160px; margin-top: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+
+@media print {
+  .topbar, .stepper, .refine, .foot, .no-print, .item .acts, .day-foot { display: none !important; }
+  body { background: #fff; color: #000; }
+  .layout { grid-template-columns: 1fr; }
+  .card, .day { box-shadow: none; break-inside: avoid; }
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a1a3b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ferienplaner">
+<meta name="description" content="Ferien planen: Ziel, Reiseart, Anreise und Wünsche – mit Tagesplan und Links zu Booking.com, GetYourGuide, Uber und mehr.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span> Ferienplaner</div>
+  <div class="top-actions">
+    <button class="secondary" id="installBtn" type="button" hidden>App installieren</button>
+    <button class="ghost" id="resetBtn" type="button">Neu starten</button>
+  </div>
+</header>
+
+<nav class="stepper" id="stepper" aria-label="Schritte"></nav>
+
+<main id="app" class="container"></main>
+
+<footer class="foot">Vorschläge sind Inspiration – Preise, Öffnungszeiten und Verfügbarkeit bitte beim jeweiligen Anbieter prüfen.</footer>
+
+<nav class="bottomnav" id="bottomnav" aria-label="Schritte"></nav>
+
+<script>
+// Wissensbasis: Städte mit Koordinaten und Sehenswürdigkeiten
+// Sehenswürdigkeit: "Name;Tags;Kurzbeschreibung"
+// Tags: k=Kultur, f=Kulinarik, n=Natur, s=Strand, a=Ausgehen, sh=Shopping, kid=Familie, w=Wellness, sp=Aktiv/Sport, b=Business-tauglich (kurz, abends)
+const CITIES = {
+  "Paris": { c: "Frankreich", lat: 48.86, lon: 2.35, s: [
+    "Eiffelturm;k,kid,b;Wahrzeichen mit Aussichtsplattformen – abends beleuchtet",
+    "Louvre;k;Weltberühmtes Kunstmuseum mit Mona Lisa",
+    "Montmartre & Sacré-Cœur;k,a,f;Künstlerviertel mit Blick über Paris",
+    "Seine-Bootsfahrt;k,kid,b;Paris vom Wasser aus – ideal am Abend",
+    "Musée d'Orsay;k;Impressionisten im ehemaligen Bahnhof",
+    "Le Marais;sh,f,a;Boutiquen, Falafel und Bars",
+    "Schloss Versailles;k;Prunkvolles Königsschloss mit Gärten (Halbtag)",
+    "Disneyland Paris;kid;Freizeitpark für die ganze Familie (Ganztag)",
+    "Jardin du Luxembourg;n,kid;Park mit Spielplatz und Teich"] },
+  "Nizza": { c: "Frankreich", lat: 43.70, lon: 7.27, s: [
+    "Promenade des Anglais;s,sp,kid;Flanieren und Velofahren am Meer",
+    "Vieux Nice & Cours Saleya;f,k,sh;Altstadt mit Blumen- und Lebensmittelmarkt",
+    "Colline du Château;n,kid;Aussichtshügel mit Wasserfall",
+    "Tagesausflug Monaco;k,a;Casino, Fürstenpalast und Hafen",
+    "Èze & Corniche;k,n;Mittelalterliches Bergdorf über dem Meer",
+    "Strand Plage Publique;s,kid;Baden an der Côte d'Azur"] },
+  "Rom": { c: "Italien", lat: 41.90, lon: 12.50, s: [
+    "Kolosseum & Forum Romanum;k,kid;Antikes Amphitheater und Ruinen",
+    "Vatikanische Museen & Sixtinische Kapelle;k;Michelangelos Meisterwerke",
+    "Petersdom;k;Grösste Kirche der Christenheit",
+    "Trevi-Brunnen & Pantheon;k,b;Barocke Highlights im Zentrum",
+    "Trastevere;f,a;Trattorien und Bars in Gassen",
+    "Food-Tour Testaccio;f;Römische Küche probieren",
+    "Villa Borghese;n,kid,k;Park mit Galleria Borghese",
+    "Spanische Treppe & Via Condotti;sh,b;Shopping und Flanieren"] },
+  "Florenz": { c: "Italien", lat: 43.77, lon: 11.25, s: [
+    "Uffizien;k;Renaissance-Kunst von Botticelli bis Leonardo",
+    "Dom & Brunelleschi-Kuppel;k,sp;Aufstieg mit Blick über die Stadt",
+    "Ponte Vecchio;k,sh,b;Goldschmiede-Brücke über den Arno",
+    "Galleria dell'Accademia;k;Michelangelos David",
+    "Piazzale Michelangelo;n,b;Sonnenuntergang über Florenz",
+    "Mercato Centrale;f;Streetfood und toskanische Spezialitäten",
+    "Chianti-Weintour;f,n;Weingüter in der Toskana (Halbtag)",
+    "Tagesausflug Pisa & Lucca;k,kid;Schiefer Turm und Stadtmauer"] },
+  "Venedig": { c: "Italien", lat: 45.44, lon: 12.33, s: [
+    "Markusplatz & Markusdom;k;Herz der Lagunenstadt",
+    "Dogenpalast;k;Macht und Pracht der Republik Venedig",
+    "Gondelfahrt;k,kid,b;Klassiker durch die Kanäle",
+    "Rialtobrücke & Markt;f,sh;Fischmarkt und Cicchetti-Bars",
+    "Murano & Burano;k,kid;Glasbläser und bunte Häuser",
+    "Lido di Venezia;s;Baden am Adria-Strand"] },
+  "Mailand": { c: "Italien", lat: 45.46, lon: 9.19, s: [
+    "Mailänder Dom & Dachterrassen;k,b;Gotische Kathedrale",
+    "Das Abendmahl;k;Leonardos Wandgemälde (Reservation nötig)",
+    "Galleria Vittorio Emanuele II;sh,b;Historische Einkaufspassage",
+    "Navigli;a,f,b;Aperitivo an den Kanälen",
+    "Castello Sforzesco;k,kid;Burg mit Museen und Park",
+    "Tagesausflug Comer See;n;Bellagio und Varenna per Schiff"] },
+  "Barcelona": { c: "Spanien", lat: 41.39, lon: 2.17, s: [
+    "Sagrada Família;k;Gaudís unvollendete Basilika",
+    "Park Güell;k,n,kid;Mosaike und Aussicht",
+    "Gotisches Viertel;k,f,b;Mittelalterliche Gassen",
+    "La Boqueria & Las Ramblas;f,sh;Berühmter Markt",
+    "Barceloneta-Strand;s,sp,kid;Stadtstrand und Chiringuitos",
+    "Casa Batlló;k;Gaudís Meisterwerk",
+    "Tapas-Tour El Born;f,a,b;Tapas und Bars",
+    "Montjuïc & Magischer Brunnen;n,kid,b;Seilbahn und Wasserspiele"] },
+  "Madrid": { c: "Spanien", lat: 40.42, lon: -3.70, s: [
+    "Museo del Prado;k;Velázquez, Goya und mehr",
+    "Königspalast;k;Prunkvoller Palacio Real",
+    "Retiro-Park;n,kid;Ruderboote und Kristallpalast",
+    "Mercado de San Miguel;f,b;Gourmet-Markthalle",
+    "Plaza Mayor & Puerta del Sol;k,b;Historisches Zentrum",
+    "Flamenco-Show;a,k,b;Leidenschaft hautnah",
+    "Tagesausflug Toledo;k;Stadt der drei Kulturen"] },
+  "Sevilla": { c: "Spanien", lat: 37.39, lon: -5.98, s: [
+    "Real Alcázar;k;Maurischer Königspalast",
+    "Kathedrale & Giralda;k;Grösste gotische Kathedrale",
+    "Plaza de España;k,kid;Halbrunder Prachtplatz",
+    "Barrio Santa Cruz;f,a;Tapas in engen Gassen",
+    "Flamenco in Triana;a,k,b;Authentischer Flamenco",
+    "Metropol Parasol;k,b;Aussichtsplattform 'Las Setas'"] },
+  "Palma": { c: "Spanien", lat: 39.57, lon: 2.65, island: true, s: [
+    "Kathedrale La Seu;k;Gotische Kathedrale am Meer",
+    "Altstadt Palma;k,sh,f;Gassen, Höfe und Tapas",
+    "Strand Es Trenc;s,n;Karibisch anmutender Naturstrand",
+    "Serra de Tramuntana & Valldemossa;n,sp;Bergdorf und Wanderungen",
+    "Cap de Formentor;n;Spektakuläre Küstenstrasse",
+    "Bootstour Südküste;s,kid;Buchten vom Wasser aus"] },
+  "Lissabon": { c: "Portugal", lat: 38.72, lon: -9.14, s: [
+    "Alfama & Tram 28;k,b;Historisches Viertel per Tram",
+    "Belém-Turm & Hieronymus-Kloster;k,f;Mit Pastéis de Belém",
+    "LX Factory;sh,a;Kreativareal mit Shops",
+    "Oceanário;kid,n;Eines der grössten Aquarien Europas",
+    "Fado-Abend;a,k,b;Portugiesischer Musikabend",
+    "Tagesausflug Sintra;k,n;Märchenschlösser in den Hügeln",
+    "Strände von Cascais;s,kid;Baden am Atlantik"] },
+  "Porto": { c: "Portugal", lat: 41.15, lon: -8.61, s: [
+    "Ribeira & Ponte Dom Luís I;k,b;Altstadt am Douro",
+    "Portweinkeller Vila Nova de Gaia;f,b;Verkostung",
+    "Livraria Lello;k;Märchenhafte Buchhandlung",
+    "Douro-Bootsfahrt;n,kid;Sechs-Brücken-Tour",
+    "Douro-Tal Weintour;f,n;Terrassen-Weinberge (Ganztag)",
+    "Foz do Douro;s;Strandpromenade am Atlantik"] },
+  "London": { c: "Grossbritannien", lat: 51.51, lon: -0.13, s: [
+    "British Museum;k,kid;Weltkulturen von Ägypten bis Rom",
+    "Tower of London & Tower Bridge;k,kid;Kronjuwelen und Geschichte",
+    "Westminster & Big Ben;k,b;Parlament und Abbey",
+    "London Eye;kid,b;Riesenrad an der Themse",
+    "Borough Market;f;Streetfood-Paradies",
+    "West-End-Musical;a,k,b;Musical im Theaterviertel",
+    "Camden Market;sh,a;Alternativer Markt",
+    "Natural History Museum;kid,k;Dinosaurier & mehr (gratis)"] },
+  "Edinburgh": { c: "Grossbritannien", lat: 55.95, lon: -3.19, s: [
+    "Edinburgh Castle;k,kid;Burg auf dem Vulkanfelsen",
+    "Royal Mile;k,sh,b;Historische Hauptstrasse",
+    "Arthur's Seat;n,sp;Wanderung auf den Hausberg",
+    "Whisky-Tasting;f,a,b;Scotch Whisky Experience",
+    "Highlands-Tagestour;n;Loch Ness und Glencoe"] },
+  "Amsterdam": { c: "Niederlande", lat: 52.37, lon: 4.90, s: [
+    "Rijksmuseum;k;Rembrandt und Vermeer",
+    "Van Gogh Museum;k;Grösste Van-Gogh-Sammlung",
+    "Grachtenfahrt;k,kid,b;Kanäle mit dem Boot",
+    "Anne Frank Haus;k;Bewegende Gedenkstätte (früh buchen)",
+    "Jordaan & Foodhallen;f,a,sh,b;Szeneviertel",
+    "Velotour & Vondelpark;sp,n,kid;Wie ein Einheimischer",
+    "Zaanse Schans;k,kid;Windmühlen-Dorf"] },
+  "Berlin": { c: "Deutschland", lat: 52.52, lon: 13.40, s: [
+    "Brandenburger Tor & Reichstag;k,b;Kuppel mit Anmeldung",
+    "Museumsinsel;k;Pergamon, Neues Museum u.a.",
+    "East Side Gallery;k;Längstes Stück Berliner Mauer",
+    "Gedenkstätte Berliner Mauer;k;Geschichte der Teilung",
+    "Kreuzberg Food-Tour;f,a;Multikulturelle Küche",
+    "Zoo & Aquarium;kid;Artenreichster Zoo der Welt",
+    "Clubs & Bars Friedrichshain;a,b;Berliner Nachtleben",
+    "Potsdam & Sanssouci;k,n;Schlösser und Gärten"] },
+  "München": { c: "Deutschland", lat: 48.14, lon: 11.58, s: [
+    "Marienplatz & Viktualienmarkt;k,f,b;Glockenspiel und Markt",
+    "Englischer Garten;n,sp,kid;Eisbachsurfer und Biergarten",
+    "Deutsches Museum;kid,k;Technik zum Anfassen",
+    "Schloss Nymphenburg;k;Barocke Sommerresidenz",
+    "Hofbräuhaus;f,a,b;Bayerische Bierhalle",
+    "Schloss Neuschwanstein;k,n;Märchenschloss (Tagesausflug)"] },
+  "Hamburg": { c: "Deutschland", lat: 53.55, lon: 9.99, s: [
+    "Elbphilharmonie Plaza;k,b;Aussicht über den Hafen",
+    "Speicherstadt & Miniatur Wunderland;kid,k;Weltgrösste Modelleisenbahn",
+    "Hafenrundfahrt;kid,b;Containerriesen",
+    "Fischmarkt;f;Sonntagmorgen-Tradition",
+    "Reeperbahn;a,b;Kiez und Nachtleben",
+    "Alster & Jungfernstieg;n,sh;Flanieren und Shopping"] },
+  "Wien": { c: "Österreich", lat: 48.21, lon: 16.37, s: [
+    "Schloss Schönbrunn;k,kid;Kaiserliche Sommerresidenz mit Zoo",
+    "Stephansdom;k,b;Wahrzeichen im Zentrum",
+    "Hofburg & Sisi-Museum;k;Kaiserliche Residenz",
+    "Naschmarkt;f;Markt mit Lokalen",
+    "Kaffeehaus-Tour;f,b;Melange und Sachertorte",
+    "Prater & Riesenrad;kid,a;Vergnügungspark",
+    "Staatsoper;k,a,b;Oper oder Führung",
+    "Belvedere;k;Klimts 'Der Kuss'"] },
+  "Prag": { c: "Tschechien", lat: 50.08, lon: 14.43, s: [
+    "Prager Burg & Veitsdom;k;Grösste Burganlage der Welt",
+    "Karlsbrücke;k,b;Gotische Brücke mit Statuen",
+    "Altstädter Ring & Astronomische Uhr;k,kid,b;Mittelalterliches Zentrum",
+    "Kleinseite;k,f;Barocke Gassen",
+    "Bierverkostung;f,a,b;Tschechische Braukunst",
+    "Moldau-Schifffahrt;kid,n;Stadt vom Fluss aus"] },
+  "Budapest": { c: "Ungarn", lat: 47.50, lon: 19.04, s: [
+    "Parlament;k;Prachtbau an der Donau",
+    "Széchenyi-Bad;w,kid;Thermalbad unter freiem Himmel",
+    "Burgviertel & Fischerbastei;k,b;Aussicht über die Donau",
+    "Ruinenbars;a,b;Szimpla Kert & Co.",
+    "Grosse Markthalle;f,sh;Paprika, Lángos und mehr",
+    "Donau-Schifffahrt bei Nacht;k,b;Beleuchtete Stadt",
+    "Gellért-Bad;w;Jugendstil-Therme"] },
+  "Kopenhagen": { c: "Dänemark", lat: 55.68, lon: 12.57, s: [
+    "Nyhavn;k,f,b;Bunter Hafen",
+    "Tivoli;kid,a;Historischer Vergnügungspark",
+    "Kanaltour;kid,b;Stadtrundfahrt per Boot",
+    "Christiania;k,a;Freistadt",
+    "Rosenborg Schloss;k;Kronjuwelen",
+    "Reffen Streetfood;f,a;Streetfood am Wasser"] },
+  "Zürich": { c: "Schweiz", lat: 47.37, lon: 8.54, s: [
+    "Altstadt & Grossmünster;k,b;Gassen und Turmaufstieg",
+    "Zürichsee-Schifffahrt;n,kid;Rundfahrt auf dem See",
+    "Uetliberg;n,sp;Hausberg mit Panorama",
+    "Landesmuseum;k,kid;Schweizer Geschichte",
+    "Bahnhofstrasse;sh,b;Luxus-Shopping",
+    "Zürich West;a,f,b;Bars und Restaurants im Viadukt"] },
+  "Luzern": { c: "Schweiz", lat: 47.05, lon: 8.31, s: [
+    "Kapellbrücke & Altstadt;k,b;Holzbrücke mit Wasserturm",
+    "Pilatus (Goldene Rundfahrt);n,sp;Steilste Zahnradbahn der Welt",
+    "Verkehrshaus der Schweiz;kid;Verkehrsmuseum",
+    "Rigi;n,sp,kid;Königin der Berge",
+    "Vierwaldstättersee-Schiff;n,kid;Raddampfer-Fahrt",
+    "KKL & Seepromenade;k,b;Kultur am See"] },
+  "Interlaken": { c: "Schweiz", lat: 46.69, lon: 7.85, s: [
+    "Jungfraujoch;n;Top of Europe (Ganztag)",
+    "Harder Kulm;n,b;Aussicht auf Eiger, Mönch, Jungfrau",
+    "Grindelwald First;n,sp,kid;Cliff Walk und Trottibike",
+    "Lauterbrunnental;n;Tal der 72 Wasserfälle",
+    "Brienzersee-Schiff;n,kid;Türkisfarbener See",
+    "Paragliding;sp;Tandemflug über Interlaken"] },
+  "Zermatt": { c: "Schweiz", lat: 46.02, lon: 7.75, s: [
+    "Gornergrat-Bahn;n,kid;Blick aufs Matterhorn",
+    "Matterhorn Glacier Paradise;n;Höchste Bergstation Europas",
+    "5-Seenweg;n,sp;Wanderung mit Matterhorn-Spiegelungen",
+    "Dorfkern & Hinterdorf;k,f,b;Walliser Chalets",
+    "Wellness-Nachmittag;w;Spa mit Bergblick"] },
+  "Genf": { c: "Schweiz", lat: 46.20, lon: 6.14, s: [
+    "Jet d'Eau & Seepromenade;n,b;Wahrzeichen am Genfersee",
+    "Altstadt & Kathedrale St-Pierre;k;Turm mit Aussicht",
+    "UNO-Palais;k;Führung durch den Völkerbundpalast",
+    "CERN Science Gateway;kid,k;Teilchenphysik erleben",
+    "Carouge;f,a;Italienisches Flair"] },
+  "Athen": { c: "Griechenland", lat: 37.98, lon: 23.73, s: [
+    "Akropolis & Parthenon;k,kid;Antike Tempelanlage",
+    "Akropolis-Museum;k;Moderne Ausstellung",
+    "Plaka & Monastiraki;sh,f,b;Altstadt und Flohmarkt",
+    "Kap Sounion;n,s;Poseidontempel bei Sonnenuntergang",
+    "Food-Tour Athen;f;Souvlaki und Meze",
+    "Riviera-Strände;s,kid;Baden an der Athener Riviera"] },
+  "Dubrovnik": { c: "Kroatien", lat: 42.65, lon: 18.09, s: [
+    "Stadtmauer-Rundgang;k;Spektakulärer Mauerweg",
+    "Seilbahn Srđ;n,b;Panorama über die Altstadt",
+    "Kajaktour;sp,s;Rund um die Altstadt",
+    "Insel Lokrum;s,n,kid;Badeinsel mit Pfauen",
+    "Game-of-Thrones-Tour;k;Drehorte der Serie"] },
+  "Istanbul": { c: "Türkei", lat: 41.01, lon: 28.98, s: [
+    "Hagia Sophia;k;Byzantinisches Meisterwerk",
+    "Blaue Moschee;k;Sultan-Ahmed-Moschee",
+    "Grosser Basar;sh;Einer der grössten Basare der Welt",
+    "Bosporus-Bootsfahrt;n,kid,b;Zwischen Europa und Asien",
+    "Topkapı-Palast;k;Sultanspalast",
+    "Hamam-Erlebnis;w;Traditionelles Bad",
+    "Food-Tour Kadıköy;f,a;Asiatische Seite kulinarisch"] },
+  "New York": { c: "USA", lat: 40.71, lon: -74.0, far: true, s: [
+    "Freiheitsstatue & Ellis Island;k,kid;Fähre zur Lady Liberty",
+    "Central Park;n,sp,kid;Grüne Lunge Manhattans",
+    "Top of the Rock / Empire State;k,b;Skyline-Aussicht",
+    "Metropolitan Museum;k;Kunst aus 5000 Jahren",
+    "Broadway-Show;a,k,b;Musical am Times Square",
+    "Brooklyn Bridge & DUMBO;k,f;Über die Brücke spazieren",
+    "High Line & Chelsea Market;f,sh,n;Park auf alter Bahntrasse",
+    "Fifth Avenue;sh,b;Shopping"] },
+  "Tokio": { c: "Japan", lat: 35.68, lon: 139.69, far: true, s: [
+    "Senso-ji Tempel;k;Ältester Tempel Tokios",
+    "Shibuya Crossing & Sky;k,b;Berühmteste Kreuzung der Welt",
+    "Tsukiji Outer Market;f;Sushi zum Frühstück",
+    "teamLab Planets;kid,k;Digitale Kunstwelt",
+    "Meiji-Schrein & Harajuku;k,sh;Tradition und Mode",
+    "Izakaya-Tour Shinjuku;f,a,b;Kneipen in Omoide Yokocho",
+    "Tagesausflug Hakone;n,w;Onsen und Blick auf den Fuji"] },
+  "Dubai": { c: "VAE", lat: 25.20, lon: 55.27, far: true, s: [
+    "Burj Khalifa;k,b;Höchstes Gebäude der Welt",
+    "Dubai Mall & Fountains;sh,kid,b;Wasserspiele",
+    "Wüstensafari;n,sp,kid;Dünen und BBQ",
+    "Altstadt & Souks;k,sh;Gold- und Gewürzsouk",
+    "Jumeirah Beach;s,kid;Badestrand mit Burj-Al-Arab-Blick",
+    "Dhau-Dinner Cruise;f,b;Abendessen auf dem Creek"] },
+};
+
+// Frei lizenzierte Fotos (Wikimedia Commons)
+const IMAGES = {"Paris": {"file": "img/paris.jpg", "author": "Jorge Royan", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg"}, "Nizza": {"file": "img/nizza.jpg", "author": "Spike", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Nice_from_Castle_Hill_01.jpg"}, "Rom": {"file": "img/rom.jpg", "author": "Diliff", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg"}, "Florenz": {"file": "img/florenz.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Florence_Cathedral_seen_from_Piazzale_Michelangelo_night_dllu.jpg"}, "Venedig": {"file": "img/venedig.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Panorama_of_Canal_Grande_and_Ponte_di_Rialto,_Venice_-_September_2017.jpg"}, "Mailand": {"file": "img/mailand.jpg", "author": "Steffen Schmitz", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Milano,_Duomo_with_Milan_Cathedral_and_Galleria_Vittorio_Emanuele_II,_2016.jpg"}, "Barcelona": {"file": "img/barcelona.jpg", "author": "Alvesgaspar", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg"}, "Madrid": {"file": "img/madrid.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_Mayor_de_Madrid_-_01.jpg"}, "Sevilla": {"file": "img/sevilla.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg"}, "Palma": {"file": "img/palma.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0 de", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Kathedrale_von_Palma_II.jpg"}, "Lissabon": {"file": "img/lissabon.jpg", "author": "Matti Blume", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Alfama,_Lisbon_(DSC03367).jpg"}, "Porto": {"file": "img/porto.jpg", "author": "Jakub Hałun", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Ribeira_from_Cais_de_Gaia,_20250605_1628_9890.jpg"}, "London": {"file": "img/london.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:London,_Tower_Bridge_--_2016_--_4676.jpg"}, "Edinburgh": {"file": "img/edinburgh.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_from_Esplanade_20211019.jpg"}, "Amsterdam": {"file": "img/amsterdam.jpg", "author": "Basile Morin", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_canal_houses_at_blue_hour_in_Damrak_Amsterdam_the_Netherlands.jpg"}, "Berlin": {"file": "img/berlin.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_nachts.jpg"}, "Hamburg": {"file": "img/hamburg.jpg", "author": "Axel Tschentscher", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Elbphilharmonie_Eastside_View_With_Sandtorkai_Quay_Magellan_Terraces_Sandtorpark_2022-06-04_16-32.jpg"}, "Wien": {"file": "img/wien.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Schoenbrunn_Palace_as_seen_from_Neptune_Fountain,_September_2016.jpg"}, "Prag": {"file": "img/prag.jpg", "author": "DXR", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:North_view_of_Charles_Bridge_from_M%C3%A1nes%C5%AFv_most,_Prague_20160808_1.jpg"}, "Budapest": {"file": "img/budapest.jpg", "author": "Godot13", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:HUN-2015-Budapest-Hungarian_Parliament_(Budapest)_2015-02.jpg"}, "Kopenhagen": {"file": "img/kopenhagen.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Kopenhagen_(DK),_Nyhavn_--_2017_--_1711.jpg"}, "Zürich": {"file": "img/zuerich.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_view_Quaibr%C3%BCcke_20200702.jpg"}, "Luzern": {"file": "img/luzern.jpg", "author": "Ikiwaner", "license": "CC BY-SA 3.0", "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/", "source": "https://commons.wikimedia.org/wiki/File:Luzern_Kapellbruecke.jpg"}, "Zermatt": {"file": "img/zermatt.jpg", "author": "Roy Egloff", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg"}, "Genf": {"file": "img/genf.jpg", "author": "John Samuel", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Jet_d%27eau,_Geneva.jpg"}, "Athen": {"file": "img/athen.jpg", "author": "A.Savin", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Athens_50_View_from_Philopappos_-_Acropolis_Hill.jpg"}, "Dubrovnik": {"file": "img/dubrovnik.jpg", "author": "kallerna", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dubrovnik_Old_Town_1.jpg"}, "Istanbul": {"file": "img/istanbul.jpg", "author": "Arild Vågen", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Mars_2013.jpg"}, "Tokio": {"file": "img/tokio.jpg", "author": "David Kernan", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg"}, "Dubai": {"file": "img/dubai.jpg", "author": "Sergei Gussev", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_Night_View_01.jpg"}, "München": {"file": "img/muenchen.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Frauenkirche_and_Neues_Rathaus_Munich_March_2013.JPG"}, "Interlaken": {"file": "img/interlaken.jpg", "author": "Andrew Bossi", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:5506_-_Iseltwald_-_Brienzersee.JPG"}, "New York": {"file": "img/new-york.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg"}};
+
+// Länder / Regionen → Städte der Wissensbasis
+const REGIONS = {
+  "Italien": ["Rom", "Florenz", "Venedig", "Mailand"],
+  "Toskana": ["Florenz"],
+  "Lombardei": ["Mailand"],
+  "Venetien": ["Venedig"],
+  "Frankreich": ["Paris", "Nizza"],
+  "Côte d'Azur": ["Nizza"],
+  "Spanien": ["Barcelona", "Madrid", "Sevilla", "Palma"],
+  "Katalonien": ["Barcelona"],
+  "Andalusien": ["Sevilla"],
+  "Mallorca": ["Palma"],
+  "Balearen": ["Palma"],
+  "Portugal": ["Lissabon", "Porto"],
+  "Grossbritannien": ["London", "Edinburgh"],
+  "England": ["London"],
+  "Schottland": ["Edinburgh"],
+  "Niederlande": ["Amsterdam"],
+  "Deutschland": ["Berlin", "München", "Hamburg"],
+  "Bayern": ["München"],
+  "Österreich": ["Wien"],
+  "Tschechien": ["Prag"],
+  "Ungarn": ["Budapest"],
+  "Dänemark": ["Kopenhagen"],
+  "Schweiz": ["Zürich", "Luzern", "Interlaken", "Zermatt", "Genf"],
+  "Zentralschweiz": ["Luzern"],
+  "Berner Oberland": ["Interlaken"],
+  "Wallis": ["Zermatt"],
+  "Griechenland": ["Athen"],
+  "Kroatien": ["Dubrovnik"],
+  "Dalmatien": ["Dubrovnik"],
+  "Türkei": ["Istanbul"],
+  "USA": ["New York"],
+  "Japan": ["Tokio"],
+  "VAE": ["Dubai"],
+};
+const COUNTRIES = new Set(["Italien","Frankreich","Spanien","Portugal","Grossbritannien","Niederlande","Deutschland","Österreich","Tschechien","Ungarn","Dänemark","Schweiz","Griechenland","Kroatien","Türkei","USA","Japan","VAE"]);
+
+// Mögliche Abreiseorte (für Distanz und Verkehrsmittel)
+const ORIGINS = {
+  "Zürich": [47.37, 8.54], "Basel": [47.56, 7.59], "Bern": [46.95, 7.45], "Genf": [46.20, 6.14],
+  "Luzern": [47.05, 8.31], "St. Gallen": [47.42, 9.37], "Lugano": [46.00, 8.95], "Lausanne": [46.52, 6.63],
+  "Winterthur": [47.50, 8.72], "Chur": [46.85, 9.53],
+  "München": [48.14, 11.58], "Berlin": [52.52, 13.40], "Hamburg": [53.55, 9.99], "Frankfurt": [50.11, 8.68],
+  "Köln": [50.94, 6.96], "Stuttgart": [48.78, 9.18], "Düsseldorf": [51.23, 6.78], "Leipzig": [51.34, 12.37],
+  "Nürnberg": [49.45, 11.08], "Freiburg": [47.99, 7.84], "Hannover": [52.37, 9.73],
+  "Wien": [48.21, 16.37], "Salzburg": [47.81, 13.04], "Innsbruck": [47.27, 11.40], "Graz": [47.07, 15.44], "Linz": [48.31, 14.29],
+};
+
+</script>
+<script>
+'use strict';
+
+/* ---------- Hilfsfunktionen ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const enc = encodeURIComponent;
+const norm = s => String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const LS_KEY = 'ferienplaner.v1';
+
+const STEPS = ['Reiseziel', 'Reiseart', 'Zeit & Anreise', 'Präferenzen', 'Vorschlag'];
+const STEP_ICONS = ['📍', '🧳', '🗓️', '💛', '✨'];
+
+const FORMS = [
+  ['einzel', 'Ein Ziel', 'Ein Standort, von dort aus erkunden'],
+  ['rundreise', 'Rundreise', 'Mehrere Stationen, Nächte werden verteilt'],
+  ['kombi', 'Kombination', 'Mehrere Ziele nacheinander, z.B. Stadt + Strand'],
+];
+const STYLES = [
+  ['staedte', 'Städtereise', '🏙️'], ['bade', 'Badeferien', '🏖️'], ['berge', 'Berge & Natur', '🏔️'],
+  ['kultur', 'Kultur & Geschichte', '🏛️'], ['erholung', 'Erholung & Wellness', '🧖'], ['aktiv', 'Aktiv & Abenteuer', '🚵'],
+];
+const STYLE_TAGS = { staedte: ['k', 'f', 'sh'], bade: ['s'], berge: ['n', 'sp'], kultur: ['k'], erholung: ['w', 'n'], aktiv: ['sp', 'n'] };
+const PURPOSES = [['privat', 'Privat / Ferien', '🌴'], ['geschaeftlich', 'Geschäftlich', '💼']];
+const GROUPS = [['allein', 'Allein', '🧍'], ['paar', 'Als Paar', '💑'], ['familie', 'Familie mit Kindern', '👨‍👩‍👧'], ['freunde', 'Mit Freunden', '🧑‍🤝‍🧑'], ['kollegen', 'Mit Kollegen', '👔'], ['hund', 'Mit Hund', '🐕']];
+const MODES = { flug: ['Flug', '✈️'], bahn: ['Bahn', '🚆'], auto: ['Auto', '🚗'], bus: ['Fernbus', '🚌'], faehre: ['Fähre + Auto', '⛴️'] };
+const AIRPORT_ACCESS = [['oev', 'Bahn / ÖV', '🚆'], ['auto', 'Eigenes Auto (parkieren)', '🚗'], ['taxi', 'Taxi / Uber', '🚕'], ['bringen', 'Werde gebracht / abgeholt', '🙋']];
+const AIRPORT_OF = { 'Bern': 'Flughafen Zürich', 'Luzern': 'Flughafen Zürich', 'St. Gallen': 'Flughafen Zürich', 'Winterthur': 'Flughafen Zürich', 'Chur': 'Flughafen Zürich',
+  'Lausanne': 'Flughafen Genf', 'Lugano': 'Flughafen Mailand-Malpensa', 'Basel': 'EuroAirport Basel-Mulhouse', 'Freiburg': 'EuroAirport Basel-Mulhouse' };
+const LOCAL = [['oev', 'Öffentlicher Verkehr', '🚇'], ['mietwagen', 'Mietwagen', '🚙'], ['taxi', 'Taxi / Uber', '🚕'], ['fuss', 'Zu Fuss / Velo', '🚶']];
+const INTERESTS = [['k', 'Kultur & Museen', '🏛️'], ['f', 'Kulinarik', '🍝'], ['n', 'Natur & Wandern', '🏞️'], ['s', 'Strand & Baden', '🏖️'], ['a', 'Nachtleben', '🍸'], ['sh', 'Shopping', '🛍️'], ['w', 'Wellness', '🧖'], ['sp', 'Aktiv & Sport', '🚴']];
+const TAG_LABEL = Object.fromEntries(INTERESTS.map(i => [i[0], i[1]]).concat([['kid', 'Familie']]));
+const PACES = [['entspannt', 'Entspannt', '2 Programmpunkte/Tag'], ['ausgewogen', 'Ausgewogen', '3 Programmpunkte/Tag'], ['intensiv', 'Intensiv', '4 Programmpunkte/Tag']];
+const BUDGETS = [['guenstig', 'Günstig'], ['mittel', 'Mittel'], ['gehoben', 'Gehoben']];
+const STAYS = [['hotel', 'Hotel', '🏨'], ['apartment', 'Ferienwohnung', '🏠'], ['boutique', 'Boutique-Hotel', '✨'], ['resort', 'Resort / Wellness', '🌺'], ['hostel', 'Hostel / Einfach', '🛏️']];
+const SPECIAL = [['barrierefrei', 'Barrierefrei'], ['vegetarisch', 'Vegetarisch / Vegan'], ['haustier', 'Mit Haustier'], ['kinderwagen', 'Mit Kinderwagen']];
+
+const ALIASES = {
+  rome: 'Rom', roma: 'Rom', florence: 'Florenz', firenze: 'Florenz', venice: 'Venedig', venezia: 'Venedig', milan: 'Mailand', milano: 'Mailand',
+  lisbon: 'Lissabon', lisboa: 'Lissabon', munich: 'München', vienna: 'Wien', prague: 'Prag', praha: 'Prag', copenhagen: 'Kopenhagen',
+  zurich: 'Zürich', geneva: 'Genf', geneve: 'Genf', lucerne: 'Luzern', athens: 'Athen', tokyo: 'Tokio', nyc: 'New York', 'new york city': 'New York',
+  nice: 'Nizza', seville: 'Sevilla', 'palma de mallorca': 'Palma', italy: 'Italien', italia: 'Italien', france: 'Frankreich', spain: 'Spanien',
+  espana: 'Spanien', uk: 'Grossbritannien', 'vereinigtes konigreich': 'Grossbritannien', 'united kingdom': 'Grossbritannien', holland: 'Niederlande',
+  netherlands: 'Niederlande', germany: 'Deutschland', austria: 'Österreich', switzerland: 'Schweiz', greece: 'Griechenland', croatia: 'Kroatien',
+  turkey: 'Türkei', 'vereinigte arabische emirate': 'VAE', emirate: 'VAE', amerika: 'USA', 'vereinigte staaten': 'USA', riviera: "Côte d'Azur",
+  japan: 'Japan', dubai: 'Dubai', toscana: 'Toskana', tuscany: 'Toskana', mallorca: 'Mallorca', majorca: 'Mallorca',
+};
+const SWISS = new Set(['Zürich', 'Basel', 'Bern', 'Genf', 'Luzern', 'St. Gallen', 'Lugano', 'Lausanne', 'Winterthur', 'Chur', 'Interlaken', 'Zermatt']);
+
+const GENERIC = [
+  'Altstadt-Rundgang;k,b;Geführter Spaziergang durch das historische Zentrum',
+  'Top-Sehenswürdigkeiten;k,kid;Die bekanntesten Highlights auf einen Blick',
+  'Food-Tour;f,a,b;Lokale Spezialitäten probieren',
+  'Museen;k,kid;Die wichtigsten Museen vor Ort',
+  'Aussichtspunkte & Natur;n,sp;Wanderung oder Aussichtspunkt in der Umgebung',
+  'Boots- oder Stadtrundfahrt;kid,b;Einen ersten Überblick verschaffen',
+  'Strand & Baden;s,kid;Die schönsten Strände der Umgebung',
+  'Märkte & Shopping;sh,f;Lokale Märkte und Einkaufsstrassen',
+  'Wellness & Spa;w;Entspannung im Spa',
+  'Bars & Nachtleben;a,b;Ausgehen wie die Einheimischen',
+  'Tagesausflug in die Umgebung;n,k;Beliebte Ausflugsziele in der Region',
+];
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hashStr(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+function dist(a, b) {
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(b[0] - a[0]), dLon = r(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function canonical(name) {
+  const n = norm(name);
+  return ALIASES[n] || name.trim();
+}
+function lookupPlace(name) {
+  const n = norm(canonical(name));
+  for (const c in CITIES) if (norm(c) === n) return { type: 'stadt', name: c, cities: [c] };
+  for (const r in REGIONS) if (norm(r) === n) return { type: COUNTRIES.has(r) ? 'land' : 'region', name: r, cities: REGIONS[r] };
+  return null;
+}
+function coordsOf(name) {
+  if (!name) return null;
+  const c = canonical(name);
+  const n = norm(c);
+  if (state?.ai) for (const st of state.ai.stops) if (norm(st.city) === n && Number.isFinite(st.lat) && Number.isFinite(st.lon)) return [st.lat, st.lon];
+  for (const k in CITIES) if (norm(k) === n) return [CITIES[k].lat, CITIES[k].lon];
+  for (const k in ORIGINS) if (norm(k) === n) return ORIGINS[k];
+  return null;
+}
+function originName(name) {
+  const n = norm(canonical(name));
+  for (const k in ORIGINS) if (norm(k) === n) return k;
+  for (const k in CITIES) if (norm(k) === n) return k;
+  return name.trim();
+}
+
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function iso(d) { return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
+function fmtDate(d) { return d ? d.toLocaleDateString('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; }
+function startDate(s) { if (!s.when.start) return null; const d = new Date(s.when.start + 'T00:00:00'); return isNaN(d) ? null : d; }
+
+/* ---------- State ---------- */
+function defaultState() {
+  return {
+    step: 0, maxStep: 0,
+    dest: { items: [], form: 'einzel' },
+    trip: { purpose: ['privat'], groups: ['paar'], adults: 2, children: 0, childAges: '', workDays: 2, workPlace: '' },
+    when: { start: '', nights: 7, flexible: false },
+    travel: { from: '', mode: '', toAirport: '', airport: '' },
+    prefs: { styles: [], interests: ['k', 'f'], pace: 'ausgewogen', budget: 'mittel', stay: ['hotel'], local: ['oev'], special: [], currency: 'CHF', notes: '' },
+    overrides: { nights: {}, excluded: [] },
+    seed: 0,
+    ai: null,
+    scope: ['logistik', 'programm'],
+    view: 'all',
+    partStatus: { logistik: 'offen', programm: 'offen' },
+    hiddenProviders: [],
+    plan: null,
+  };
+}
+let state;
+try { state = Object.assign(defaultState(), JSON.parse(localStorage.getItem(LS_KEY) || 'null') || {}); } catch { state = defaultState(); }
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ } }
+function invalidate() { state.plan = null; if (state.overrides) state.overrides.nights = {}; }
+
+function getPath(obj, path) { return path.split('.').reduce((o, k) => o?.[k], obj); }
+function setPath(obj, path, val) {
+  const keys = path.split('.'); const last = keys.pop();
+  const tgt = keys.reduce((o, k) => o[k], obj); tgt[last] = val;
+}
+
+const isBusiness = s => s.trip.purpose.includes('geschaeftlich');
+const isPrivate = s => s.trip.purpose.includes('privat');
+const hasDog = s => s.trip.groups.includes('hund') || s.prefs.special.includes('haustier');
+const isFamily = s => s.trip.groups.includes('familie') || s.trip.children > 0;
+const persons = s => s.trip.adults + s.trip.children;
+function effectiveInterests(s) {
+  const set = new Set(s.prefs.interests);
+  s.prefs.styles.forEach(st => (STYLE_TAGS[st] || []).forEach(t => set.add(t)));
+  return [...set];
+}
+function childAges(s) {
+  const ages = (s.trip.childAges.match(/\d+/g) || []).map(Number);
+  while (ages.length < s.trip.children) ages.push(8);
+  return ages.slice(0, s.trip.children);
+}
+
+/* ---------- Planungslogik ---------- */
+function parseSight(raw, city, idx, generic) {
+  const [name, tags, desc] = raw.split(';');
+  return { id: `${city}#${generic ? 'g' : ''}${idx}`, name: generic ? `${name} ${city}` : name, query: generic ? `${city} ${name}` : `${name} ${city}`, tags: tags.split(','), desc, city };
+}
+function rankSights(city, unknown, s, rand, aiStop) {
+  const ints = effectiveInterests(s), fam = isFamily(s);
+  const list = aiStop
+    ? aiStop.sights.map((x, i) => ({ id: `${city}#a${i}`, name: x.name, query: `${x.name} ${city}`, tags: x.tags, desc: x.desc, city }))
+    : unknown ? GENERIC.map((r, i) => parseSight(r, city, i, true)) : CITIES[city].s.map((r, i) => parseSight(r, city, i, false));
+  return list.map((sg, i) => {
+    let sc = -i * (aiStop ? 0.5 : 0.15) + (s.seed ? rand() * 1.6 : 0);
+    sg.tags.forEach(t => { if (ints.includes(t)) sc += 2; });
+    if (fam && sg.tags.includes('kid')) sc += 2.5;
+    if (hasDog(s) && sg.tags.includes('n')) sc += 1.5;
+    if (unknown && sg.tags.includes('s') && !ints.includes('s')) sc -= 3;
+    return { ...sg, score: sc };
+  }).sort((a, b) => b.score - a.score);
+}
+function cityScore(city, s) {
+  const ints = effectiveInterests(s);
+  return CITIES[city].s.reduce((acc, raw) => acc + raw.split(';')[1].split(',').filter(t => ints.includes(t)).length, 0);
+}
+
+function buildAIStops(s) {
+  const excluded = new Set(s.overrides.excluded);
+  const stops = s.ai.stops.filter(st => !excluded.has(st.city))
+    .map(st => ({ city: st.city, country: st.country, unknown: false, ai: true, nights: s.overrides.nights[st.city] || st.nights }));
+  s.dest.items.forEach(it => {
+    if (s.ai.covered.includes(norm(it.name))) return;
+    const r = lookupPlace(it.name); const c = r ? r.cities[0] : it.name;
+    if (!stops.some(x => x.city === c) && !excluded.has(c)) stops.push({ city: c, unknown: !r, country: r ? CITIES[c].c : '', nights: s.overrides.nights[c] || 2 });
+  });
+  return stops;
+}
+
+function buildStops(s) {
+  if (useAI(s)) return buildAIStops(s);
+  const nights = Math.max(1, s.when.nights);
+  const rand = mulberry32(s.seed + 7);
+  const excluded = new Set(s.overrides.excluded);
+  const groups = s.dest.items.map(it => {
+    const r = lookupPlace(it.name);
+    if (r) {
+      let cities = r.cities.filter(c => !excluded.has(c));
+      cities = cities.map((c, i) => ({ c, sc: cityScore(c, s) - i * 0.5 + (s.seed ? rand() * 3 : 0) })).sort((a, b) => b.sc - a.sc).map(x => x.c);
+      return { cities, unknown: false };
+    }
+    return { cities: excluded.has(it.name) ? [] : [it.name], unknown: true };
+  }).filter(g => g.cities.length);
+
+  const picks = groups.map(g => [g.cities[0]]);
+  if (s.dest.form === 'rundreise') {
+    let cap = Math.floor(nights / 2) - picks.length, added = true;
+    while (cap > 0 && added) {
+      added = false;
+      groups.forEach((g, gi) => {
+        if (cap > 0 && g.cities[picks[gi].length]) { picks[gi].push(g.cities[picks[gi].length]); cap--; added = true; }
+      });
+    }
+  }
+  // Manuell hinzugefügte Städte einer Region (Nächte-Override) beibehalten
+  groups.forEach((g, gi) => g.cities.forEach(c => { if (s.overrides.nights[c] && !picks[gi].includes(c)) picks[gi].push(c); }));
+
+  let stops = [];
+  picks.forEach((p, gi) => p.forEach(c => {
+    if (!stops.some(x => x.city === c)) stops.push({ city: c, unknown: groups[gi].unknown, country: groups[gi].unknown ? '' : CITIES[c].c });
+  }));
+  stops = stops.slice(0, nights);
+
+  // Reihenfolge bei Rundreise: nächster Nachbar ab Abreiseort
+  if (s.dest.form === 'rundreise' && stops.filter(st => !st.unknown).length > 2) {
+    let cur = coordsOf(s.travel.from) || coordsOf(stops[0].city);
+    const rest = stops.filter(st => !st.unknown), ordered = [], unknownStops = stops.filter(st => st.unknown);
+    while (rest.length) {
+      rest.sort((a, b) => dist(cur, coordsOf(a.city)) - dist(cur, coordsOf(b.city)));
+      const nx = rest.shift(); ordered.push(nx); cur = coordsOf(nx.city);
+    }
+    stops = ordered.concat(unknownStops);
+  }
+
+  // Nächte verteilen
+  let fixed = 0;
+  stops.forEach(st => { const o = s.overrides.nights[st.city]; if (o) { st.nights = o; fixed += o; } });
+  const free = stops.filter(st => !st.nights);
+  let remain = Math.max(free.length, nights - fixed);
+  if (free.length) {
+    const w = free.map(st => st.unknown ? 6 : CITIES[st.city].s.length);
+    const wsum = w.reduce((a, b) => a + b, 0);
+    free.forEach((st, i) => { st.nights = Math.max(1, Math.floor(remain * w[i] / wsum)); });
+    let diff = remain - free.reduce((a, st) => a + st.nights, 0);
+    for (let i = 0; diff > 0; i = (i + 1) % free.length, diff--) free[i].nights++;
+  }
+  return stops;
+}
+
+function travelMode(from, to, s, preferred) {
+  const a = coordsOf(from), b = coordsOf(to);
+  if (!a || !b) return preferred || 'bahn';
+  const d = dist(a, b);
+  const tc = CITIES[canonical(to)] || {}, fc = CITIES[canonical(from)] || {};
+  if (tc.far || fc.far) return 'flug';
+  if (tc.island || fc.island) return preferred === 'faehre' ? 'faehre' : 'flug';
+  if (preferred === 'auto' || s.prefs.local.includes('mietwagen')) return d > 900 ? 'flug' : 'auto';
+  if (d > 900) return 'flug';
+  return preferred === 'bus' ? 'bus' : 'bahn';
+}
+
+function modeOptions(s) {
+  const stops = s.dest.items.length ? buildStops(s) : [];
+  const first = stops[0];
+  const from = s.travel.from && coordsOf(s.travel.from);
+  if (!first) return { opts: [], note: 'Bitte zuerst ein Reiseziel angeben.' };
+  const fc = CITIES[first.city];
+  if (fc?.far) return { opts: [['flug', true]], note: `${first.city} liegt in Übersee – sinnvoll ist nur der Flug.`, single: true, d: from ? dist(from, coordsOf(first.city)) : null };
+  if (fc?.island) return { opts: [['flug', true], ['faehre', false]], note: `${first.city} liegt auf einer Insel – Flug oder Fähre (z.B. ab Barcelona/Genua).`, d: from ? dist(from, coordsOf(first.city)) : null };
+  if (!from || first.unknown) {
+    return { opts: Object.keys(MODES).filter(m => m !== 'faehre').map(m => [m, false]), note: !s.travel.from ? 'Gib deinen Abreiseort an, dann zeigen wir die möglichen Verkehrsmittel mit Reisezeit.' : 'Distanz unbekannt – wähle frei.' };
+  }
+  const d = dist(from, coordsOf(first.city));
+  let opts;
+  if (d < 40) opts = [['bahn', true], ['auto', false]];
+  else if (d < 400) opts = [['bahn', true], ['auto', false], ['bus', false]];
+  else if (d < 900) opts = [['bahn', true], ['flug', false], ['auto', false], ['bus', false]];
+  else if (d < 1500) opts = [['flug', true], ['bahn', false], ['auto', false]];
+  else opts = [['flug', true], ['auto', false]];
+  return { opts, d, note: `Distanz ${s.travel.from} → ${first.city}: ca. ${Math.round(d)} km Luftlinie.` };
+}
+
+function travelDuration(mode, d) {
+  if (d == null) return '';
+  const h = { flug: 1.6 + d / 750, bahn: 0.3 + d * 1.25 / 110, auto: d * 1.25 / 85, bus: d * 1.25 / 65, faehre: d * 1.2 / 45 }[mode];
+  if (!h) return '';
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60 / 15) * 15;
+  return hh ? `ca. ${hh} h${mm ? ' ' + mm + ' min' : ''}` : `ca. ${mm || 15} min`;
+}
+
+function generatePlan(s) {
+  const stops = buildStops(s);
+  const rand = mulberry32(s.seed * 31 + 3);
+  const perDay = { entspannt: 2, ausgewogen: 3, intensiv: 4 }[s.prefs.pace] - (isFamily(s) && s.prefs.pace === 'intensiv' ? 1 : 0);
+  let workLeft = isBusiness(s) ? clamp(s.trip.workDays, 0, 60) : 0;
+  let uid = 0;
+  const mk = o => ({ uid: 'i' + (++uid), ...o });
+  const plan = { stops: [], days: [], uid: 0 };
+  const used = new Set();
+  const origin = s.travel.from ? originName(s.travel.from) : '';
+
+  plan.stops = stops.map(st => {
+    const aiStop = st.ai ? s.ai.stops.find(x => x.city === st.city) : null;
+    return { ...st, pool: rankSights(st.city, st.unknown, s, rand, aiStop), restaurants: aiStop?.restaurants || [] };
+  });
+  const restCount = {};
+  const take = (si, preferBiz) => {
+    const pool = plan.stops[si].pool;
+    let sg = preferBiz ? pool.find(p => !used.has(p.id) && p.tags.includes('b')) : null;
+    sg = sg || pool.find(p => !used.has(p.id));
+    if (!sg) return null;
+    used.add(sg.id);
+    return mk({ type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop: si });
+  };
+  const food = (si) => {
+    const rs = plan.stops[si].restaurants; const k = restCount[si] = (restCount[si] ?? -1) + 1;
+    return mk({ type: 'food', city: plan.stops[si].city, stop: si, rest: rs.length ? rs[k % rs.length] : null });
+  };
+
+  let dayNo = 0;
+  plan.stops.forEach((st, si) => {
+    st.firstDay = dayNo;
+    for (let n = 0; n < st.nights; n++) {
+      const items = [];
+      let kind = 'full';
+      if (n === 0) {
+        kind = si === 0 ? 'arrival' : 'transfer';
+        const from = si === 0 ? origin : plan.stops[si - 1].city;
+        const mode = si === 0 ? (s.travel.mode || travelMode(from, st.city, s)) : travelMode(from, st.city, s, s.travel.mode);
+        if (si === 0 && mode === 'flug' && s.travel.toAirport) items.push(mk({ type: 'airport', dir: 'hin', stop: si }));
+        items.push(mk({ type: 'travel', from, to: st.city, mode, dir: si === 0 ? 'hin' : 'transfer', stop: si }));
+        items.push(mk({ type: 'checkin', city: st.city, stop: si }));
+        const x = take(si, true); if (x) items.push(x);
+      } else if (workLeft > 0) {
+        workLeft--;
+        items.push(mk({ type: 'work', city: st.city, stop: si }));
+        const x = take(si, true); if (x) items.push(x);
+      } else {
+        for (let k = 0; k < perDay; k++) { const x = take(si, false); if (x) items.push(x); }
+        if (items.length < perDay) items.push(mk({ type: 'free', city: st.city, stop: si }));
+      }
+      items.push(food(si));
+      plan.days.push({ kind, stop: si, items });
+      dayNo++;
+    }
+  });
+  // Abreisetag
+  const lastSi = plan.stops.length - 1;
+  if (lastSi >= 0) {
+    const items = [mk({ type: 'checkout', city: plan.stops[lastSi].city, stop: lastSi })];
+    if (perDay >= 3 && workLeft === 0) { const x = take(lastSi, true); if (x) items.push(x); }
+    const last = plan.stops[lastSi].city;
+    const backMode = s.travel.mode || travelMode(last, origin, s);
+    items.push(mk({ type: 'travel', from: last, to: origin, mode: backMode, dir: 'rueck', stop: lastSi }));
+    if (backMode === 'flug' && s.travel.toAirport) items.push(mk({ type: 'airport', dir: 'rueck', stop: lastSi }));
+    plan.days.push({ kind: 'departure', stop: lastSi, items });
+  }
+  plan.uid = uid;
+  return plan;
+}
+
+const PROVIDERS = [
+  ['booking', 'Booking.com', /booking\.com/, 'L'], ['hotels', 'Hotels.com', /hotels\.com/, 'L'], ['airbnb', 'Airbnb', /airbnb\./, 'L'],
+  ['gflights', 'Google Flights', /google\.com\/travel\/flights/, 'L'], ['skyscanner', 'Skyscanner', /skyscanner/, 'L'],
+  ['trainline', 'Trainline', /thetrainline/, 'L'], ['sbb', 'SBB', /sbb\.ch/, 'L'], ['db', 'DB', /bahn\.de/, 'L'],
+  ['flixbus', 'FlixBus', /flixbus/, 'L'], ['rentalcars', 'Rentalcars', /rentalcars/, 'L'], ['directferries', 'Direct Ferries', /directferries/, 'L'],
+  ['gyg', 'GetYourGuide', /getyourguide/, 'P'], ['uber', 'Uber', /uber\.com/, 'P'], ['tripadvisor', 'Tripadvisor', /tripadvisor/, 'P'],
+  ['gmaps', 'Google Maps', /google\.com\/maps/, 'B'], ['wiki', 'Wikipedia', /wikipedia/, 'P'],
+];
+function providerOf(href) { return PROVIDERS.find(p => p[2].test(href)); }
+const isHidden = key => (state.hiddenProviders || []).includes(key);
+
+const PARTS = { logistik: 'Anreise & Unterkunft', programm: 'Programm vor Ort' };
+const PART_STATUS = [['offen', 'Offen'], ['abklaerung', 'In Abklärung'], ['erledigt', 'Erledigt']];
+const LOGI_TYPES = new Set(['travel', 'airport', 'checkin', 'checkout']);
+const inScope = part => (state.scope || ['logistik', 'programm']).includes(part);
+function partVisible(part) { return inScope(part) && (state.view === 'all' || state.view === part || !(inScope('logistik') && inScope('programm'))); }
+function itemVisible(it) { return partVisible(LOGI_TYPES.has(it.type) ? 'logistik' : 'programm'); }
+
+function imgFor(city) { return (typeof IMAGES !== 'undefined' && IMAGES[city]) || null; }
+function initials(city) { return esc(String(city).split(/[\s-]+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase()); }
+function placeImg(city, cls = 'img') {
+  const im = imgFor(city);
+  return im ? `<img class="${cls}" src="${esc(im.file)}" alt="${esc(city)}" loading="lazy" width="480" height="300">` : `<div class="${cls === 'thumb' ? 'thumb ph' : 'ph'}" aria-hidden="true">${initials(city)}</div>`;
+}
+function creditHTML(city) {
+  const im = imgFor(city); if (!im) return '';
+  return `<div class="credit">Foto: <a href="${esc(im.source)}" target="_blank" rel="noopener">${esc(im.author || 'Wikimedia Commons')}</a>, ${im.licenseUrl ? `<a href="${esc(im.licenseUrl)}" target="_blank" rel="noopener">${esc(im.license)}</a>` : esc(im.license)}</div>`;
+}
+
+function airportName(s) {
+  if ((s.travel.airport || '').trim()) return s.travel.airport.trim();
+  const o = s.travel.from ? originName(s.travel.from) : '';
+  return AIRPORT_OF[o] || (o ? `Flughafen ${o}` : 'Flughafen');
+}
+function airportHTML(s) {
+  return `<h3>Wie kommst du zum Flughafen?</h3>
+    <div class="chips">${AIRPORT_ACCESS.map(x => chip(s.travel.toAirport === x[0], 'set', 'travel.toAirport:' + x[0], `${x[2]} ${x[1]}`)).join('')}</div>
+    <div class="row" style="margin-top:12px"><div class="field"><label for="airportInput">Abflughafen</label>
+      <input id="airportInput" data-bind="travel.airport" value="${esc(s.travel.airport || '')}" placeholder="${esc(airportName({ travel: { ...s.travel, airport: '' } }))}"></div></div>
+    ${!s.travel.toAirport ? '<div class="note warn">Bitte wähle, wie du zum Flughafen kommst.</div>' : ''}`;
+}
+
+/* ---------- Links ---------- */
+const L = {
+  gyg: (q, date) => `https://www.getyourguide.com/s/?q=${enc(q)}${date ? `&date_from=${date}` : ''}`,
+  maps: q => `https://www.google.com/maps/search/?api=1&query=${enc(q)}`,
+  dir: (a, b, mode) => `https://www.google.com/maps/dir/?api=1&origin=${enc(a)}&destination=${enc(b)}&travelmode=${mode}`,
+  uber: dest => `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=${enc(dest)}`,
+  wiki: q => `https://de.wikipedia.org/w/index.php?search=${enc(q)}`,
+  flights: (a, b, date) => `https://www.google.com/travel/flights?q=${enc(`Flüge von ${a} nach ${b}${date ? ' am ' + date : ''}`)}`,
+  tripadvisor: q => `https://www.tripadvisor.com/Search?q=${enc(q)}`,
+  booking(s, city, ci, co) {
+    const ages = childAges(s);
+    return `https://www.booking.com/searchresults.html?ss=${enc(city)}${ci ? `&checkin=${ci}&checkout=${co}` : ''}&group_adults=${s.trip.adults}&group_children=${s.trip.children}${ages.map(a => `&age=${a}`).join('')}&no_rooms=${rooms(s)}${hasDog(s) ? '&nflt=hotelfacility%3D4' : ''}`;
+  },
+  hotels(s, city, ci, co) {
+    const ages = childAges(s);
+    return `https://www.hotels.com/Hotel-Search?destination=${enc(city)}${ci ? `&startDate=${ci}&endDate=${co}` : ''}&adults=${s.trip.adults}${ages.length ? `&children=${ages.map(a => '1_' + a).join(',')}` : ''}`;
+  },
+  airbnb: (s, city, ci, co) => `https://www.airbnb.ch/s/${enc(city)}/homes?${ci ? `checkin=${ci}&checkout=${co}&` : ''}adults=${s.trip.adults}&children=${s.trip.children}${hasDog(s) ? '&pets=1' : ''}`,
+};
+const rooms = s => Math.max(1, Math.ceil(s.trip.adults / 2));
+const a = (href, label, cls = '') => { const pv = providerOf(href); if (pv && isHidden(pv[0])) return ''; return `<a href="${esc(href)}" target="_blank" rel="noopener" class="${cls}">${label}</a>`; };
+
+function travelLinks(it, date) {
+  const from = it.from || 'Abreiseort', to = it.to || 'Zuhause';
+  const out = [];
+  if (it.mode === 'flug') {
+    out.push(a(L.flights(from, to, date), 'Google Flights'), a('https://www.skyscanner.ch/', 'Skyscanner'));
+  } else if (it.mode === 'bahn') {
+    out.push(a('https://www.thetrainline.com/de', 'Trainline'));
+    if (SWISS.has(from) || SWISS.has(to)) out.push(a('https://www.sbb.ch/de', 'SBB'));
+    out.push(a('https://www.bahn.de', 'DB'), a(L.dir(from, to, 'transit'), 'Route (ÖV)'));
+    if (it.from) out.push(a(L.uber(`Bahnhof ${from}`), 'Uber zum Bahnhof'));
+  } else if (it.mode === 'auto') {
+    out.push(a(L.dir(from, to, 'driving'), 'Route (Auto)'), a('https://www.rentalcars.com/', 'Rentalcars'));
+  } else if (it.mode === 'bus') {
+    out.push(a('https://www.flixbus.ch/', 'FlixBus'), a(L.dir(from, to, 'transit'), 'Route'));
+  } else if (it.mode === 'faehre') {
+    out.push(a('https://www.directferries.ch/', 'Direct Ferries'), a(L.dir(from, to, 'driving'), 'Route'));
+  }
+  return out;
+}
+
+/* ---------- Kosten ---------- */
+function costs(s, plan) {
+  const b = s.prefs.budget, cur = s.prefs.currency;
+  const nights = plan.stops.reduce((x, st) => x + st.nights, 0);
+  const p = s.trip.adults + s.trip.children * 0.6;
+  const hotel = { guenstig: 150, mittel: 260, gehoben: 480 }[b] * rooms(s) * (1 + 0.2 * s.trip.children) * nights;
+  const foodC = { guenstig: 35, mittel: 70, gehoben: 140 }[b] * p * (nights + 1);
+  const sights = plan.days.flatMap(d => d.items).filter(i => i.type === 'sight').length;
+  const act = { guenstig: 8, mittel: 15, gehoben: 30 }[b] * (s.trip.adults + s.trip.children * 0.5) * sights;
+  let local = { guenstig: 4, mittel: 8, gehoben: 18 }[b] * persons(s) * (nights + 1);
+  if (s.prefs.local.includes('mietwagen')) local += { guenstig: 45, mittel: 65, gehoben: 110 }[b] * (nights + 1);
+  let travel = 0;
+  plan.days.flatMap(d => d.items).filter(i => i.type === 'airport').forEach(() => {
+    travel += { oev: 20 * persons(s), taxi: 80, auto: 0, bringen: 0 }[s.travel.toAirport] ?? 0;
+  });
+  if (s.travel.toAirport === 'auto' && plan.days.some(d => d.items.some(i => i.type === 'airport'))) travel += 22 * (nights + 1);
+  plan.days.flatMap(d => d.items).filter(i => i.type === 'travel').forEach(it => {
+    const A = coordsOf(it.from), B = coordsOf(it.to);
+    const d = A && B ? dist(A, B) : 500;
+    const per = { flug: d > 3000 ? 650 : 90 + d * 0.12, bahn: 20 + d * 0.16, bus: 10 + d * 0.06, auto: 0, faehre: 120 }[it.mode] ?? 100;
+    travel += it.mode === 'auto' ? d * 1.25 * 0.35 : per * persons(s) * (b === 'gehoben' ? 1.8 : 1);
+  });
+  const rows = [['Unterkunft', hotel, 'logistik'], ['Essen & Trinken', foodC, 'programm'], ['Aktivitäten & Eintritte', act, 'programm'], ['Mobilität vor Ort', local, 'programm'], ['An-/Rückreise & Transfers', travel, 'logistik']].filter(r => partVisible(r[2]));
+  const total = rows.reduce((x, r) => x + r[1], 0);
+  const f = v => `${cur} ${String(Math.round(v / 10) * 10).replace(/\B(?=(\d{3})+(?!\d))/g, "'")}`;
+  return { rows: rows.map(r => [r[0], f(r[1])]), total: f(total) };
+}
+
+/* ---------- Rendering ---------- */
+const app = document.getElementById('app');
+const stepper = document.getElementById('stepper');
+
+
+/* ---------- Linien-Icons (eigene Zeichnungen, 24er-Raster) ---------- */
+const ICONS = {
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  suitcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M8 7v13M16 7v13"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5h6v2M3 12.5h18M11 12.5v1.5h2v-1.5"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  heart: '<path d="M12 20s-7.5-4.6-9-9.3C1.9 7.2 4.3 4 7.6 4c2 0 3.4 1.1 4.4 2.6C13 5.1 14.4 4 16.4 4c3.3 0 5.7 3.2 4.6 6.7C19.5 15.4 12 20 12 20z"/>',
+  sparkles: '<path d="M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  plane: '<path d="M21 3.5L3 10.5l7 2.8 2.8 7.2z"/><path d="M10 13.3L21 3.5"/>',
+  train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8.5 21l1.5-4M15.5 21L14 17"/><path d="M9 13.5h.01M15 13.5h.01"/>',
+  car: '<path d="M4 16.5V12l2.2-5h11.6L20 12v4.5z"/><path d="M4 12h16"/><circle cx="8" cy="16.5" r="1.7"/><circle cx="16" cy="16.5" r="1.7"/>',
+  taxi: '<path d="M4 17V12.5l2.2-4.5h11.6L20 12.5V17z"/><path d="M4 12.5h16M10 8V5.5h4V8"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/>',
+  bus: '<rect x="5" y="3" width="14" height="15" rx="2.5"/><path d="M5 11h14M8 18v3M16 18v3"/><path d="M8.5 14.5h.01M15.5 14.5h.01"/>',
+  ship: '<path d="M3 15l2.2 5h13.6l2.2-5z"/><path d="M5.5 15V9h13v6M9.5 9V5h5v4"/>',
+  walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6-2.5-2.5L11 8l3 2.5 3 .8M12 15l3 2.2.8 3.8"/>',
+  bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M13.5 5.5H16l-1 3.5"/>',
+  utensils: '<path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M8 3v6"/><path d="M17 21V3c-2 1.2-3 4-3 8h3"/>',
+  glass: '<path d="M4 4h16l-8 9z"/><path d="M12 13v7M8 20h8"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  columns: '<path d="M12 3l8.5 5.5h-17z"/><path d="M6 11v6.5M10 11v6.5M14 11v6.5M18 11v6.5M3.5 21h17M4.5 18h15"/>',
+  mountain: '<path d="M2 20l7-12 4 6 2.5-3.5L22 20z"/><path d="M7.4 10.8l1.6 1.4 1.5-1.2"/>',
+  tree: '<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
+  umbrella: '<path d="M3 11a9 9 0 0 1 18 0z"/><path d="M12 11v7.5a2 2 0 0 1-4 0"/>',
+  city: '<path d="M3 21h18M5 21V9h6v12M11 21V4h8v17"/><path d="M8 12v.01M8 16v.01M14 8v.01M16.5 8v.01M14 12v.01M16.5 12v.01M14 16v.01M16.5 16v.01"/>',
+  leaf: '<path d="M5 19C5 11 10 5 20 4c-1 10-7 15-15 15z"/><path d="M5 19l7.5-7.5"/>',
+  palm: '<path d="M12.5 21c0-4.5-.3-8.6-1.5-12"/><path d="M11 9C9 5.2 5.2 5 3 7c3-.2 5.3.8 8 2zM11 9c2-3.8 6-4.8 9-2.8-3-.2-6 .8-9 2.8zM11 9c-3.2.2-5.8 2.3-6 5.2C7 12.3 9 10.4 11 9zM11 9c3.2.2 5.8 2.3 6 5.2C15 12.3 13 10.4 11 9z"/><path d="M6 21h12"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
+  couple: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5M10.5 20c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/>',
+  family: '<circle cx="7" cy="6" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="12" cy="12" r="2"/><path d="M3 20v-4a4 4 0 0 1 8 0M13 20v-4a4 4 0 0 1 8 0M10 20v-2a2 2 0 0 1 4 0v2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2c2 .8 3.5 2.8 3.5 5.8"/>',
+  tie: '<path d="M10 3h4l-1 3.2 2 9.8-3 4-3-4 2-9.8z"/>',
+  dog: '<path d="M5 9.5l1-5.5 3.2 3h5.6L18 4l1 5.5c1 2 1 4.2 0 6.2-1.4 2.9-4 4.8-7 4.8s-5.6-1.9-7-4.8c-1-2-1-4.2 0-6.2z"/><path d="M9.5 12v.01M14.5 12v.01M11 15.5h2l-1 1.2z"/>',
+  bell: '<path d="M4 17.5h16M12 6a7 7 0 0 1 7 7v1.5H5V13a7 7 0 0 1 7-7zM12 3.5V6M3 21h18"/>',
+  bed: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>',
+  hotel: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M10.5 21v-4h3v4"/>',
+  house: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-2.6 0-4-1.3-5.4-3.4L3.8 15a1.5 1.5 0 0 1 2.4-1.8L8 15.5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+  shuffle: '<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+};
+const EMOJI_ICON = {
+  '📍': 'pin', '🧳': 'suitcase', '🗓️': 'calendar', '💛': 'heart', '✨': 'sparkles', '☀️': 'sun', '⛴️': 'ship', '✈️': 'plane',
+  '🌴': 'palm', '🌺': 'palm', '🍝': 'utensils', '🍽️': 'utensils', '🍸': 'glass', '🏔️': 'mountain', '🏖️': 'umbrella', '🏙️': 'city',
+  '🏛️': 'columns', '🏞️': 'tree', '🏠': 'house', '🏨': 'hotel', '🐕': 'dog', '👔': 'tie', '👨‍👩‍👧': 'family', '💑': 'couple', '💼': 'briefcase',
+  '🔀': 'shuffle', '🗺️': 'map', '🙋': 'hand', '🚆': 'train', '🚇': 'train', '🚌': 'bus', '🚕': 'taxi', '🚗': 'car', '🚙': 'car',
+  '🚴': 'bike', '🚵': 'bike', '🚶': 'walk', '🛍️': 'bag', '🛎️': 'bell', '🛏️': 'bed', '🧍': 'user', '🧑‍🤝‍🧑': 'users', '🧖': 'leaf', '🧭': 'compass',
+};
+const EMOJI_ICON_N = Object.fromEntries(Object.entries(EMOJI_ICON).map(([k, v]) => [k.replace(/️/g, ''), v]));
+function svgIcon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.compass}</svg>`;
+}
+const iconFor = e => svgIcon(EMOJI_ICON_N[String(e).replace(/️/g, '')] || 'compass');
+const inlineIcon = name => `<span class="btn-ic">${svgIcon(name)}</span>`;
+
+function emo(label) { return String(label).replace(/^(\p{Extended_Pictographic}[\u200d\ufe0f\p{Extended_Pictographic}\p{Emoji_Modifier}]*)\s/u, (m, e) => `<span class="emo" aria-hidden="true">${iconFor(e)}</span> `); }
+function chip(on, action, value, label, extra = '') {
+  label = emo(label);
+  return `<button type="button" class="chip ${on ? 'on' : ''} ${extra}" data-action="${action}" data-value="${esc(value)}">${label}</button>`;
+}
+function navButtons(nextLabel = 'Weiter →', canNext = true) {
+  return `<div class="nav-actions">
+    ${state.step > 0 ? `<button class="secondary" data-action="prev" type="button">← Zurück</button>` : '<span></span>'}
+    <button class="primary" data-action="next" type="button" ${canNext ? '' : 'disabled'}>${nextLabel}</button>
+  </div>`;
+}
+
+const STEP_SHORT = ['Ziel', 'Reiseart', 'Anreise', 'Wünsche', 'Plan'];
+function renderStepper() {
+  const bn = document.getElementById('bottomnav');
+  if (bn) bn.innerHTML = STEP_SHORT.map((t, i) =>
+    `<button type="button" data-action="goto" data-value="${i}" class="${i === state.step ? 'active' : ''}" ${i > state.maxStep ? 'disabled' : ''} ${i === state.step ? 'aria-current="step"' : ''}><span class="bi" aria-hidden="true">${iconFor(STEP_ICONS[i])}</span>${t}</button>`).join('');
+  stepper.innerHTML = STEPS.map((t, i) =>
+    `<button type="button" data-action="goto" data-value="${i}" class="${i === state.step ? 'active' : ''} ${i < state.step ? 'done' : ''}" ${i > state.maxStep ? 'disabled' : ''}><span class="emo" aria-hidden="true">${iconFor(STEP_ICONS[i])}</span>${t}</button>`).join('');
+}
+
+function render() {
+  renderStepper();
+  const fn = [renderDest, renderTrip, renderWhen, renderPrefs, renderPlan][state.step];
+  app.innerHTML = fn();
+  save();
+}
+
+function renderDest() {
+  const s = state;
+  const all = [...Object.keys(REGIONS), ...Object.keys(CITIES)].sort((x, y) => x.localeCompare(y, 'de'));
+  const items = s.dest.items.map((it, i) => {
+    const r = lookupPlace(it.name);
+    const typeLabel = { land: 'Land', region: 'Region', stadt: 'Stadt' }[it.type] || 'Ort';
+    const resolved = r ? (r.type === 'stadt' ? `${CITIES[r.name].c}` : `Mögliche Stationen: ${r.cities.join(', ')}`)
+      : (sampleFn ? 'Nicht in der Wissensbasis – im Vorschlag kann Claude (KI) dafür konkret planen.' : 'Nicht in der Wissensbasis – wir planen mit allgemeinen Vorschlägen und Such-Links.');
+    return `<div class="dest-item">
+      ${placeImg(r ? r.cities[0] : it.name, 'thumb')}
+      <span class="badge ${r ? '' : 'warn'}">${typeLabel}</span>
+      <span class="name">${esc(r ? r.name : it.name)}</span>
+      <span class="resolved">${esc(resolved)}</span>
+      ${i > 0 ? `<button class="icon-btn" title="Nach oben" data-action="destUp" data-value="${i}">↑</button>` : ''}
+      <button class="icon-btn" title="Entfernen" data-action="destDel" data-value="${i}">✕</button>
+    </div>`;
+  }).join('');
+  const multi = s.dest.items.length > 1 || s.dest.items.some(it => { const r = lookupPlace(it.name); return r && r.cities.length > 1; });
+  return `<section class="card">
+    <h2>Wohin soll die Reise gehen?</h2>
+    <p class="lead">Gib Länder, Regionen oder Städte an – einzeln oder kombiniert.</p>
+    <div class="row">
+      <div class="field" style="flex:3 1 240px"><label for="destInput">Land, Region oder Stadt</label>
+        <input id="destInput" list="destList" placeholder="z.B. Italien, Toskana, Rom …" autocomplete="off">
+        <datalist id="destList">${all.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
+      <div class="field" style="flex:1 1 140px"><label for="destType">Art</label>
+        <select id="destType"><option value="auto">Automatisch</option><option value="land">Land</option><option value="region">Region</option><option value="stadt">Stadt</option></select></div>
+      <button class="primary" data-action="destAdd" type="button">Hinzufügen</button>
+    </div>
+    <div class="dest-list">${items || '<p class="hint">Noch kein Ziel ausgewählt.</p>'}</div>
+
+    <h3>Reiseform</h3>
+    <div class="chips">${FORMS.map(f => chip(s.dest.form === f[0], 'setForm', f[0], `${f[1]} <span class="sub">${f[2]}</span>`)).join('')}</div>
+    <h3>Was möchtest du planen? <span class="hint">(getrennt oder zusammen)</span></h3>
+    <div class="chips">${Object.entries(PARTS).map(([k, l]) => chip(s.scope.includes(k), 'toggleScope', k, `${k === 'logistik' ? '🧳' : '🗺️'} ${l}`)).join('')}</div>
+    ${s.scope.length === 1 ? `<div class="note">Du planst nur „${PARTS[s.scope[0]]}“. Den anderen Teil kannst du später jederzeit dazunehmen.</div>` : ''}
+    ${s.dest.form === 'einzel' && s.dest.items.length > 1 ? '<div class="note">Mehrere Ziele angegeben – wir planen sie nacheinander (wie „Kombination“).</div>' : ''}
+    ${s.dest.form === 'rundreise' && !multi ? '<div class="note warn">Für eine Rundreise braucht es ein Land/eine Region mit mehreren Orten oder mehrere Ziele.</div>' : ''}
+
+    <h3>Art der Ferien <span class="hint">(mehrere möglich)</span></h3>
+    <div class="chips">${STYLES.map(st => chip(s.prefs.styles.includes(st[0]), 'toggle', 'prefs.styles:' + st[0], `${st[2]} ${st[1]}`)).join('')}</div>
+    ${navButtons('Weiter →', s.dest.items.length > 0 && s.scope.length > 0)}
+  </section>`;
+}
+
+function renderTrip() {
+  const s = state, t = s.trip;
+  const biz = isBusiness(s), priv = isPrivate(s);
+  return `<section class="card">
+    <h2>Was für eine Reise ist es?</h2>
+    <p class="lead">Privat, geschäftlich oder beides – und wer reist mit?</p>
+    <h3>Reisezweck</h3>
+    <div class="chips">${PURPOSES.map(p => chip(t.purpose.includes(p[0]), 'toggle', 'trip.purpose:' + p[0], `${p[2]} ${p[1]}`)).join('')}</div>
+    ${biz && priv ? '<div class="note">„Bleisure“: Wir planen Geschäftstage mit Abendprogramm und hängen Freizeittage an.</div>' : ''}
+    ${biz ? `<div class="row" style="margin-top:12px">
+      <div class="field"><label>Anzahl Arbeits-/Meetingtage</label><input type="number" min="0" max="60" data-bind="trip.workDays" data-num="1" data-rerender="1" value="${t.workDays}"></div>
+      <div class="field" style="flex:2 1 240px"><label>Firma / Geschäftsadresse (optional)</label><input data-bind="trip.workPlace" value="${esc(t.workPlace)}" placeholder="z.B. Messe Mailand Rho"></div>
+    </div>` : ''}
+    <h3>Mitreisende <span class="hint">(mehrere möglich)</span></h3>
+    <div class="chips">${GROUPS.map(g => chip(t.groups.includes(g[0]), 'toggle', 'trip.groups:' + g[0], `${g[2]} ${g[1]}`)).join('')}</div>
+    <div class="row" style="margin-top:12px">
+      <div class="field"><label>Erwachsene</label><input type="number" min="1" max="20" data-bind="trip.adults" data-num="1" data-rerender="1" value="${t.adults}"></div>
+      <div class="field"><label>Kinder</label><input type="number" min="0" max="10" data-bind="trip.children" data-num="1" data-rerender="1" value="${t.children}"></div>
+      ${t.children > 0 ? `<div class="field" style="flex:2 1 200px"><label>Alter der Kinder</label><input data-bind="trip.childAges" value="${esc(t.childAges)}" placeholder="z.B. 4, 9"></div>` : ''}
+    </div>
+    ${t.groups.includes('familie') && t.children === 0 ? '<div class="note warn">Familie gewählt – bitte Anzahl Kinder angeben, damit Unterkünfte und Aktivitäten passen.</div>' : ''}
+    ${navButtons('Weiter →', t.purpose.length > 0 && t.groups.length > 0)}
+  </section>`;
+}
+
+function renderWhen() {
+  const s = state;
+  const mo = modeOptions(s);
+  if (mo.single && s.travel.mode !== mo.opts[0][0]) { s.travel.mode = mo.opts[0][0]; invalidate(); }
+  const valid = mo.opts.map(o => o[0]);
+  if (s.travel.mode && valid.length && !valid.includes(s.travel.mode)) { s.travel.mode = ''; }
+  const end = startDate(s) ? fmtDate(addDays(startDate(s), s.when.nights)) : '';
+  return `<section class="card">
+    <h2>Wann und wie reist du an?</h2>
+    <p class="lead">Reisezeitraum, Abreiseort und Verkehrsmittel.</p>
+    <div class="row">
+      <div class="field"><label>Abreisedatum</label><input type="date" data-bind="when.start" data-rerender="1" value="${esc(s.when.start)}"></div>
+      <div class="field"><label>Anzahl Nächte</label><input type="number" min="1" max="60" data-bind="when.nights" data-num="1" data-rerender="1" value="${s.when.nights}"></div>
+      <div class="field"><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" style="width:auto" data-bind="when.flexible" data-bool="1" ${s.when.flexible ? 'checked' : ''}> Daten flexibel (±3 Tage)</label></div>
+    </div>
+    ${end ? `<p class="hint">Rückkehr: ${end}</p>` : ''}
+    ${inScope('logistik') ? `<h3>Anreise</h3>
+    <div class="row">
+      <div class="field"><label>Abreiseort</label>
+        <input list="originList" data-bind="travel.from" data-rerender="1" value="${esc(s.travel.from)}" placeholder="z.B. Zürich, München, Wien">
+        <datalist id="originList">${Object.keys(ORIGINS).map(o => `<option value="${esc(o)}">`).join('')}</datalist></div>
+    </div>
+    ${mo.opts.length ? `<p class="hint" style="margin:12px 0 6px">${mo.opts.length > 1 ? 'Mehrere Möglichkeiten – wie möchtest du anreisen?' : 'Verkehrsmittel:'}</p>
+    <div class="chips">${mo.opts.map(([m, rec]) => chip(s.travel.mode === m, 'setMode', m, `${MODES[m][1]} ${MODES[m][0]}${mo.d ? ` <span class="sub">${travelDuration(m, mo.d)}</span>` : ''}`)).join('')}</div>` : ''}
+    ${s.travel.mode === 'flug' ? airportHTML(s) : ''}
+    ${mo.note ? `<div class="note">${esc(mo.note)}</div>` : ''}` : '<div class="note">Anreise und Unterkunft planst du separat. Du kannst sie später in Schritt 1 dazunehmen.</div>'}
+    <h3>Unterwegs vor Ort <span class="hint">(mehrere möglich)</span></h3>
+    <div class="chips">${LOCAL.map(l => chip(s.prefs.local.includes(l[0]), 'toggle', 'prefs.local:' + l[0], `${l[2]} ${l[1]}`)).join('')}</div>
+    ${navButtons('Weiter →', s.when.nights >= 1 && (!inScope('logistik') || ((!mo.opts.length || !!s.travel.mode) && (s.travel.mode !== 'flug' || !!s.travel.toAirport))))}
+  </section>`;
+}
+
+function renderPrefs() {
+  const s = state, p = s.prefs;
+  const seg = (path, opts) => `<div class="seg">${opts.map(o => `<button type="button" class="${getPath(s, path) === o[0] ? 'on' : ''}" data-action="set" data-value="${path}:${o[0]}">${o[1]}</button>`).join('')}</div>`;
+  return `<section class="card">
+    <h2>Deine Reisepräferenzen</h2>
+    <p class="lead">Damit der Vorschlag zu dir passt.</p>
+    ${inScope('programm') ? `<h3>Interessen</h3>
+    <div class="chips">${INTERESTS.map(i => chip(p.interests.includes(i[0]), 'toggle', 'prefs.interests:' + i[0], `${i[2]} ${i[1]}`)).join('')}</div>` : ''}
+    <div class="row" style="margin-top:6px">
+      ${inScope('programm') ? `<div class="field"><h3>Reisetempo</h3>${seg('prefs.pace', PACES)}<span class="hint">${PACES.find(x => x[0] === p.pace)[2]}</span></div>` : ''}
+      <div class="field"><h3>Budget</h3>${seg('prefs.budget', BUDGETS)}</div>
+    </div>
+    ${inScope('logistik') ? `<h3>Unterkunft</h3>
+    <div class="chips">${STAYS.map(x => chip(p.stay.includes(x[0]), 'toggle', 'prefs.stay:' + x[0], `${x[2]} ${x[1]}`)).join('')}</div>` : ''}
+    <h3>Besondere Wünsche</h3>
+    <div class="chips">${SPECIAL.map(x => chip(p.special.includes(x[0]), 'toggle', 'prefs.special:' + x[0], x[1])).join('')}</div>
+    <div class="row" style="margin-top:12px">
+      <div class="field" style="flex:3 1 260px"><label>Weitere Wünsche / Notizen</label><textarea data-bind="prefs.notes" placeholder="z.B. Hotel mit Pool, Geburtstag am 3. Tag, keine Museen am Montag …">${esc(p.notes)}</textarea></div>
+      <div class="field" style="flex:1 1 120px"><label>Währung</label><select data-bind="prefs.currency"><option ${p.currency === 'CHF' ? 'selected' : ''}>CHF</option><option ${p.currency === 'EUR' ? 'selected' : ''}>EUR</option></select></div>
+    </div>
+    ${navButtons(`${inlineIcon('sparkles')} Vorschlag erstellen`, true)}
+  </section>`;
+}
+
+function itemHTML(it, day, date) {
+  const s = state;
+  const dISO = iso(date);
+  let ico = '•', title = '', desc = '', links = [], acts = '';
+  const st = state.plan.stops[it.stop];
+  if (it.type === 'sight') {
+    ico = '📍'; title = esc(it.title) + it.tags.filter(t => TAG_LABEL[t]).slice(0, 2).map(t => `<span class="tag">${TAG_LABEL[t]}</span>`).join('');
+    desc = esc(it.desc);
+    links = [a(L.gyg(it.query, dISO), 'Tickets & Touren · GetYourGuide', 'gyg'), a(L.maps(it.query), 'Karte'), a(L.uber(it.query), 'Uber'), a(L.wiki(st.unknown ? it.city : it.title), 'Infos')];
+    acts = `<button class="icon-btn" title="Ersetzen" data-action="swap" data-value="${it.uid}">↻</button><button class="icon-btn" title="Entfernen" data-action="remove" data-value="${it.uid}">✕</button>`;
+  } else if (it.type === 'travel') {
+    const label = MODES[it.mode]?.[0] || it.mode;
+    ico = MODES[it.mode]?.[1] || '🧭';
+    const from = it.from || 'deinem Abreiseort', to = it.to || 'nach Hause';
+    title = it.dir === 'hin' ? `Anreise: ${esc(from)} → ${esc(it.to)}` : it.dir === 'rueck' ? `Rückreise: ${esc(it.from)} → ${esc(it.to || 'nach Hause')}` : `Weiterreise: ${esc(it.from)} → ${esc(it.to)}`;
+    const A = coordsOf(it.from), B = coordsOf(it.to);
+    const d = A && B ? dist(A, B) : null;
+    desc = `${label}${d ? ` · ca. ${Math.round(d)} km · ${travelDuration(it.mode, d)}` : ''}`;
+    links = travelLinks(it, dISO);
+    if (hasDog(s) && it.dir !== 'transfer' || hasDog(s) && it.mode === 'flug') desc += ' · ' + ({ flug: 'Hund: Transportbedingungen der Airline früh prüfen (Kabine/Frachtraum, Box).', bahn: 'Hund: Billett bzw. Hunde-Tageskarte lösen.', bus: 'Hund: FlixBus nimmt in der Regel nur Assistenzhunde mit – vorab prüfen.', auto: 'Hund: Pausen alle 2–3 Stunden einplanen.', faehre: 'Hund: Kabine oder Zwinger auf der Fähre reservieren.' }[it.mode] || 'Hundebedingungen prüfen.');
+    acts = `<select class="small" data-action-change="changeMode" data-value="${it.uid}" style="width:auto;padding:3px 6px;font-size:12px">${Object.keys(MODES).map(m => `<option value="${m}" ${m === it.mode ? 'selected' : ''}>${MODES[m][0]}</option>`).join('')}</select>`;
+    void to;
+  } else if (it.type === 'airport') {
+    const acc = AIRPORT_ACCESS.find(x => x[0] === s.travel.toAirport) || AIRPORT_ACCESS[0];
+    const ap = airportName(s), home = s.travel.from ? originName(s.travel.from) : 'Zuhause';
+    const [A, B] = it.dir === 'hin' ? [home, ap] : [ap, home];
+    ico = acc[2];
+    title = it.dir === 'hin' ? `Zum Flughafen: ${esc(home)} → ${esc(ap)}` : `Vom Flughafen nach Hause: ${esc(ap)} → ${esc(home)}`;
+    desc = { oev: 'Mit Bahn/ÖV – rund 2 Stunden vor Abflug am Flughafen sein.', auto: 'Mit dem eigenen Auto – Parkplatz am Flughafen frühzeitig reservieren.', taxi: 'Mit Taxi oder Uber – Fahrt rechtzeitig bestellen.', bringen: 'Du wirst gebracht bzw. abgeholt – Zeit mit der Fahrerin oder dem Fahrer abmachen.' }[acc[0]];
+    if (acc[0] === 'oev') { links = [a(L.dir(A, B, 'transit'), 'Route (ÖV)')]; if (SWISS.has(home)) links.unshift(a('https://www.sbb.ch/de', 'SBB')); }
+    else if (acc[0] === 'auto') links = [a(L.dir(A, B, 'driving'), 'Route (Auto)'), a(L.maps(`Parkhaus ${ap}`), 'Parkplätze am Flughafen')];
+    else if (acc[0] === 'taxi') links = [a(L.uber(B), 'Uber bestellen'), a(L.maps(`Taxi ${A}`), 'Taxi in der Nähe')];
+    else links = [a(L.dir(A, B, 'driving'), 'Route')];
+  } else if (it.type === 'checkin') {
+    ico = '🛎️'; title = `Check-in in ${esc(it.city)}`;
+    desc = stayHint(s);
+    const ci = dISO, co = date ? iso(addDays(date, st.nights)) : '';
+    links = [a(L.booking(s, it.city, ci, co), 'Booking.com'), a(L.hotels(s, it.city, ci, co), 'Hotels.com')];
+    if (s.prefs.stay.includes('apartment')) links.push(a(L.airbnb(s, it.city, ci, co), 'Airbnb'));
+  } else if (it.type === 'checkout') {
+    ico = '🧳'; title = `Check-out in ${esc(it.city)}`; desc = 'Gepäck im Hotel deponieren und letzte Stunden geniessen.';
+  } else if (it.type === 'work') {
+    ico = '💼'; title = 'Geschäftstermine'; desc = s.trip.workPlace ? `Meetings bei ${esc(s.trip.workPlace)} – tagsüber verplant, Programm am Abend.` : 'Tagsüber verplant – Programm am Abend.';
+    links = [a(L.uber(s.trip.workPlace || it.city), 'Uber zum Termin')];
+    if (s.trip.workPlace) links.push(a(L.maps(s.trip.workPlace), 'Karte'));
+    acts = `<button class="icon-btn" title="Zu Freizeittag machen" data-action="remove" data-value="${it.uid}">✕</button>`;
+  } else if (it.type === 'food') {
+    ico = '🍽️';
+    const kind = { guenstig: 'günstige Restaurants', mittel: 'Restaurants', gehoben: 'Gourmet-Restaurants' }[s.prefs.budget];
+    const veg = s.prefs.special.includes('vegetarisch') ? 'vegetarische ' : '';
+    if (it.rest) {
+      title = `Abendessen: ${esc(it.rest.name)}`;
+      desc = esc(it.rest.desc || `Restaurant-Tipp in ${it.city}`);
+      links = [a(L.maps(`${it.rest.name} ${it.city}`), 'Karte'), a(L.tripadvisor(`${it.rest.name} ${it.city}`), 'Tripadvisor'), a(L.uber(`${it.rest.name} ${it.city}`), 'Uber'), a(L.maps(`${veg}${kind} ${it.city}`), 'Weitere Restaurants')];
+    } else {
+      title = `Abendessen in ${esc(it.city)}`;
+      desc = `Tipp: ${veg}${kind} in der Nähe deines Programms.`;
+      links = [a(L.maps(`${veg}${kind} ${it.city}`), 'Restaurants auf Karte'), a(L.tripadvisor(`Restaurants ${it.city}`), 'Tripadvisor'), a(L.gyg(`Food Tour ${it.city}`, dISO), 'Food-Touren', 'gyg')];
+    }
+  } else if (it.type === 'free') {
+    ico = '☀️'; title = 'Freie Zeit'; desc = `Zeit zum Treibenlassen in ${esc(it.city)}.`;
+    links = [a(L.gyg(it.city, dISO), 'Weitere Ideen · GetYourGuide', 'gyg')];
+    acts = `<button class="icon-btn" title="Entfernen" data-action="remove" data-value="${it.uid}">✕</button>`;
+  }
+  return `<div class="item ${it.type}"><div class="ico">${iconFor(ico)}</div><div><div class="title">${title}</div>${desc ? `<div class="desc">${desc}</div>` : ''}${links.filter(Boolean).length ? `<div class="links">${links.join('')}</div>` : ''}</div><div class="acts">${acts}</div></div>`;
+}
+
+function stayHint(s) {
+  const stay = s.prefs.stay.map(x => STAYS.find(y => y[0] === x)?.[1]).filter(Boolean).join(' / ') || 'Unterkunft';
+  const b = { guenstig: 'preiswert', mittel: 'Mittelklasse', gehoben: 'gehoben' }[s.prefs.budget];
+  const extra = [];
+  if (isFamily(s)) extra.push('Familienzimmer');
+  if (isBusiness(s)) extra.push('nahe Geschäftstermin, mit WLAN/Arbeitsplatz');
+  if (s.prefs.special.includes('barrierefrei')) extra.push('barrierefrei');
+  if (hasDog(s)) extra.push('Hunde erlaubt');
+  return `${stay}, ${b}${extra.length ? ' · ' + extra.join(', ') : ''}`;
+}
+
+function renderPlan() {
+  const s = state;
+  if (!s.plan) s.plan = generatePlan(s);
+  const plan = s.plan;
+  const sd = startDate(s);
+  const totalNights = plan.stops.reduce((x, st) => x + st.nights, 0);
+  s.when.nights = totalNights;
+  const travelers = `${s.trip.adults} Erw.${s.trip.children ? ` + ${s.trip.children} Kind${s.trip.children > 1 ? 'er' : ''}` : ''}`;
+  const purpose = isBusiness(s) && isPrivate(s) ? 'Geschäft + Freizeit' : isBusiness(s) ? 'Geschäftsreise' : 'Privatreise';
+  const origin = s.travel.from ? originName(s.travel.from) : '';
+  const route = [origin, ...plan.stops.map(st => st.city), origin].filter(Boolean);
+
+  const both = inScope('logistik') && inScope('programm');
+  if (!both) s.view = 'all';
+  const showL = partVisible('logistik'), showP = partVisible('programm');
+  const days = plan.days.map((d, i) => {
+    const date = sd ? addDays(sd, i) : null;
+    const st = plan.stops[d.stop];
+    const label = { arrival: 'Ankunft', transfer: 'Ortswechsel', full: 'Entdecken', departure: 'Abreise' }[d.kind];
+    const vis = d.items.filter(itemVisible);
+    if (!vis.length && !showP) return '';
+    return `<div class="day">
+      <div class="day-head"><div><span class="t">Tag ${i + 1} · ${esc(st.city)}</span> <span class="badge">${label}</span></div><span class="d">${date ? fmtDate(date) : ''}</span></div>
+      <div class="items">${vis.map(it => itemHTML(it, d, date)).join('') || '<p class="hint">Noch nichts geplant.</p>'}</div>
+      ${d.kind !== 'departure' && showP ? `<div class="day-foot"><button class="secondary small" data-action="addSight" data-value="${i}" type="button">+ Aktivität</button></div>` : ''}
+    </div>`;
+  }).join('');
+
+  const stays = plan.stops.map(st => {
+    const ci = sd ? iso(addDays(sd, st.firstDay)) : '', co = sd ? iso(addDays(sd, st.firstDay + st.nights)) : '';
+    return `<div class="stay">${imgFor(st.city) ? placeImg(st.city) : ''}<b>${esc(st.city)}</b> <span class="hint">· ${st.nights} Nacht${st.nights > 1 ? 'e' : ''}</span>
+      <div class="hint">${esc(stayHint(s))}</div>
+      <div class="links">${a(L.booking(s, st.city, ci, co), 'Booking.com', 'btn small')}${a(L.hotels(s, st.city, ci, co), 'Hotels.com', 'btn small')}${a(L.airbnb(s, st.city, ci, co), 'Airbnb', 'btn small')}</div></div>`;
+  }).join('');
+
+  const c = costs(s, plan);
+  const first = plan.stops[0]?.city || '';
+  const ci0 = sd ? iso(sd) : '', coN = sd ? iso(addDays(sd, totalNights)) : '';
+  const swissTrip = SWISS.has(origin) || plan.stops.some(st => SWISS.has(st.city));
+  const platformList = [
+    ['Booking.com', 'Hotels & Apartments', L.booking(s, first, ci0, sd ? iso(addDays(sd, plan.stops[0]?.nights || 1)) : '')],
+    ['Hotels.com', 'Hotels mit Prämiennächten', L.hotels(s, first, ci0, sd ? iso(addDays(sd, plan.stops[0]?.nights || 1)) : '')],
+    ['Airbnb', 'Ferienwohnungen', L.airbnb(s, first, ci0, sd ? iso(addDays(sd, plan.stops[0]?.nights || 1)) : '')],
+    ['GetYourGuide', `Touren & Tickets in ${first}`, L.gyg(first, ci0)],
+    ['Uber', 'Fahrten vor Ort', 'https://m.uber.com/'],
+    ['Google Flights', 'Flüge vergleichen', L.flights(origin || 'Zuhause', first, ci0)],
+    ['Skyscanner', 'Flug-Preisvergleich', 'https://www.skyscanner.ch/'],
+    ['Trainline', 'Bahntickets Europa', 'https://www.thetrainline.com/de'],
+    ...(swissTrip ? [['SBB', 'Bahn Schweiz', 'https://www.sbb.ch/de']] : []),
+    ['FlixBus', 'Fernbusse', 'https://www.flixbus.ch/'],
+    ['Rentalcars', 'Mietwagen', 'https://www.rentalcars.com/'],
+    ['Tripadvisor', 'Bewertungen & Restaurants', L.tripadvisor(first)],
+    ['Google Maps', 'Gesamte Route', `https://www.google.com/maps/dir/${route.map(enc).join('/')}`],
+  ];
+  const platforms = platformList.map(p => {
+    const pv = providerOf(p[2]);
+    if (pv && isHidden(pv[0])) return '';
+    const part = pv?.[3] === 'L' ? 'logistik' : pv?.[3] === 'P' ? 'programm' : null;
+    if (part && !partVisible(part)) return '';
+    return `<div class="platform-wrap"><a class="platform" href="${esc(p[2])}" target="_blank" rel="noopener"><b>${esc(p[0])} ↗</b><span>${esc(p[1])}</span></a>${pv ? `<button class="icon-btn x" type="button" title="${esc(p[0])} ausblenden" aria-label="${esc(p[0])} ausblenden" data-action="hideProvider" data-value="${pv[0]}">✕</button>` : ''}</div>`;
+  }).join('');
+  const hiddenNames = (s.hiddenProviders || []).map(k => PROVIDERS.find(p => p[0] === k)).filter(Boolean);
+  const gallery = `<div class="gallery">${plan.stops.map(st => `<div class="place">${placeImg(st.city)}<div class="cap"><b>${esc(st.city)}</b><span class="hint">${st.nights} Nacht${st.nights > 1 ? 'e' : ''}${st.country ? ' · ' + esc(st.country) : ''}</span>${creditHTML(st.city)}</div></div>`).join('')}</div>`;
+  const tabs = both ? `<div class="tabs" role="tablist">${[['all', 'Alles'], ['logistik', '🧳 ' + PARTS.logistik], ['programm', '🗺️ ' + PARTS.programm]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${s.view === k}" class="tab ${s.view === k ? 'on' : ''}" data-action="setView" data-value="${k}">${emo(l)}</button>`).join('')}</div>` : '';
+  const statusSel = Object.keys(PARTS).filter(k => inScope(k) && partVisible(k)).map(k => `<label>${PARTS[k]}: <select id="status-${k}" data-action-change="partStatus" data-value="${k}" class="${s.partStatus[k] === 'erledigt' ? 'st-erledigt' : ''}">${PART_STATUS.map(([v, l]) => `<option value="${v}" ${s.partStatus[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
+
+  const seg = (path, opts) => `<div class="seg">${opts.map(o => `<button type="button" class="${getPath(s, path) === o[0] ? 'on' : ''}" data-action="refineSet" data-value="${path}:${o[0]}">${o[1]}</button>`).join('')}</div>`;
+  const stopCtrls = plan.stops.map(st => `<div class="stop-ctrl"><span>${esc(st.city)}</span><span class="ctrls">
+      <button class="icon-btn" data-action="nights" data-value="${esc(st.city)}:-1" title="Eine Nacht weniger">−</button>
+      <b>${st.nights}</b>
+      <button class="icon-btn" data-action="nights" data-value="${esc(st.city)}:1" title="Eine Nacht mehr">+</button>
+      ${plan.stops.length > 1 ? `<button class="icon-btn" data-action="dropStop" data-value="${esc(st.city)}" title="Station entfernen">✕</button>` : ''}
+    </span></div>`).join('');
+  const excluded = s.overrides.excluded.length ? `<p class="hint">Ausgeblendet: ${s.overrides.excluded.map(x => `<a href="#" data-action="restoreStop" data-value="${esc(x)}">${esc(x)} ↺</a>`).join(', ')}</p>` : '';
+
+  return `
+  <section class="card">
+    <div class="plan-head">
+      <div>
+        <h2>Dein Reisevorschlag</h2>
+        <div class="facts">
+          <span>${sd ? `${fmtDate(sd)} – ${fmtDate(addDays(sd, totalNights))}` : 'Datum offen'}${s.when.flexible ? ' (flexibel)' : ''}</span>
+          <span>${totalNights} Nächte</span><span>${travelers}</span><span>${purpose}</span>
+          <span>Tempo: ${PACES.find(x => x[0] === s.prefs.pace)[1]}</span><span>Budget: ${BUDGETS.find(x => x[0] === s.prefs.budget)[1]}</span>
+        </div>
+      </div>
+      <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="secondary small" data-action="copy" type="button">Als Text kopieren</button>
+        ${window.claude ? '' : '<button class="secondary small" data-action="print" type="button">Drucken / PDF</button>'}
+      </div>
+    </div>
+    <div class="route">${route.map((r, i) => `${i ? '<span class="arrow">→</span>' : ''}<span class="${i === 0 || i === route.length - 1 ? '' : 'stop'}">${esc(r)}</span>`).join('')}</div>
+    ${gallery}
+    ${s.prefs.notes ? `<div class="note"><b>Deine Notizen:</b> ${esc(s.prefs.notes)}</div>` : ''}
+    ${hasDog(s) ? `<div class="note"><b>Mit Hund unterwegs:</b> Unterkunftslinks filtern auf hundefreundlich. Für Auslandsreisen braucht der Hund in der Regel Heimtierausweis, Chip und gültige Tollwutimpfung – Einreisebestimmungen des Ziellandes früh prüfen.</div>` : ''}
+    ${plan.stops.some(st => st.unknown) ? `<div class="note warn">Für Orte ausserhalb unserer Wissensbasis zeigen wir allgemeine Programmpunkte mit direkten Such-Links zu den Anbietern.${sampleFn ? ' Mit dem KI-Plan bekommst du konkrete Sehenswürdigkeiten und Restaurants.' : ''}</div>` : ''}
+    <textarea id="copyBox" hidden readonly aria-label="Reiseplan als Text"></textarea>
+  </section>
+  ${aiCardHTML()}
+
+  <div class="layout">
+    <div>
+      ${tabs}
+      ${statusSel ? `<div class="part-status">${statusSel}</div>` : ''}
+      <h3 style="margin:4px 0 10px">${showP ? 'Tagesplan' : 'Reiseablauf: Anreise & Unterkunft'} ${useAI(s) ? '<span class="badge ai-badge">KI-Plan</span>' : ''}</h3>
+      ${days}
+
+      ${showL ? `<section class="card"><h2>Unterkünfte</h2><p class="lead">Direkt mit deinen Daten vorausgefüllt.</p><div class="stays">${stays}</div></section>` : ''}
+
+      <section class="card"><h2>Kosten – grobe Schätzung</h2>
+        <table class="cost">${c.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="total"><td>Total ca.</td><td>${c.total}</td></tr></table>
+        <p class="hint">Richtwerte für ${travelers}, Budget „${BUDGETS.find(x => x[0] === s.prefs.budget)[1]}“. Effektive Preise variieren stark nach Saison.</p>
+      </section>
+
+      <section class="card"><h2>Buchen & Plattformen</h2><p class="lead">Links öffnen in einem neuen Tab. Mit ✕ blendest du einen Anbieter überall aus.</p><div class="platforms">${platforms}</div>
+        ${hiddenNames.length ? `<p class="hint">Ausgeblendet: ${hiddenNames.map(p => `<a href="#" data-action="showProvider" data-value="${p[0]}">${esc(p[1])} ↺</a>`).join(', ')}</p>` : ''}</section>
+    </div>
+
+    <aside class="refine">
+      <div class="card">
+        <h3>Vorschlag verfeinern</h3>
+        <p class="hint" style="margin-top:0">Einzelne Punkte mit ↻ ersetzen oder ✕ entfernen. Änderungen hier erstellen den Plan neu.</p>
+        <h3>Tempo</h3>${seg('prefs.pace', PACES)}
+        <h3>Budget</h3>${seg('prefs.budget', BUDGETS)}
+        <h3>Interessen</h3>
+        <div class="chips">${INTERESTS.map(i => chip(s.prefs.interests.includes(i[0]), 'refineToggle', 'prefs.interests:' + i[0], `${i[2]} ${i[1]}`, 'small')).join('')}</div>
+        <h3>Stationen & Nächte</h3>
+        ${stopCtrls}
+        ${excluded}
+        <div class="row" style="margin-top:8px"><input id="addStop" placeholder="Station hinzufügen…" list="destList2" style="flex:1"><datalist id="destList2">${[...Object.keys(REGIONS), ...Object.keys(CITIES)].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+        <button class="secondary small" data-action="addStop" type="button">+</button></div>
+        <h3>Reiseform</h3>
+        <div class="chips">${FORMS.map(f => chip(s.dest.form === f[0], 'refineForm', f[0], f[1], 'small')).join('')}</div>
+        <h3>Planen</h3>
+        <div class="chips">${Object.entries(PARTS).map(([k, l]) => chip(s.scope.includes(k), 'toggleScope', k, l, 'small')).join('')}</div>
+        <h3>Anbieter</h3>
+        <p class="hint" style="margin-top:0">Angetippte Anbieter werden ausgeblendet.</p>
+        <div class="prov-list">${PROVIDERS.filter(p => p[0] !== 'gmaps').map(p => chip(!isHidden(p[0]), isHidden(p[0]) ? 'showProvider' : 'hideProvider', p[0], esc(p[1]), 'small')).join('')}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+          <button class="primary" data-action="reshuffle" type="button">${inlineIcon('shuffle')} Alternativen vorschlagen</button>
+          <button class="secondary" data-action="goto" data-value="0" type="button">Angaben bearbeiten</button>
+        </div>
+      </div>
+    </aside>
+  </div>`;
+}
+
+/* ---------- KI (Claude) ---------- */
+let sampleFn = null, aiCtl = null, aiMsg = null, aiWish = '';
+(async () => {
+  try {
+    if (window.claude?.use) { sampleFn = await window.claude.use('sample'); if (sampleFn && state.step === 4) render(); }
+  } catch { sampleFn = null; }
+})();
+
+function aiFingerprint(s) {
+  return JSON.stringify([s.dest, s.trip, s.when.start, s.when.flexible, s.travel, s.prefs.styles, s.prefs.stay, s.prefs.special, s.prefs.notes, s.prefs.currency]);
+}
+function useAI(s) { return !!(s.ai && s.ai.fp === aiFingerprint(s)); }
+const labelsOf = (list, keys) => keys.map(k => list.find(x => x[0] === k)?.[1]).filter(Boolean);
+
+function aiPrompt(s, wish) {
+  const ctx = {
+    ziele: s.dest.items.map(i => `${i.name} (${{ land: 'Land', region: 'Region', stadt: 'Stadt' }[i.type] || 'Ort'})`),
+    reiseform: { einzel: 'ein Standort pro Ziel', rundreise: 'Rundreise mit mehreren Stationen', kombi: 'mehrere Ziele nacheinander kombiniert' }[s.dest.form],
+    art_der_ferien: labelsOf(STYLES, s.prefs.styles),
+    zweck: labelsOf(PURPOSES, s.trip.purpose),
+    ...(isBusiness(s) ? { arbeitstage: s.trip.workDays, geschaeftsort: s.trip.workPlace || 'nicht angegeben' } : {}),
+    reisende: { gruppe: labelsOf(GROUPS, s.trip.groups), erwachsene: s.trip.adults, kinder: s.trip.children, alter_kinder: childAges(s) },
+    startdatum: s.when.start || 'offen', naechte_total: s.when.nights, daten_flexibel: s.when.flexible,
+    abreiseort: s.travel.from || 'unbekannt', anreise: MODES[s.travel.mode]?.[0] || 'offen',
+    ...(s.travel.mode === 'flug' ? { abflughafen: airportName(s), zum_flughafen: labelsOf(AIRPORT_ACCESS, [s.travel.toAirport]).join('') } : {}),
+    planungsumfang: s.scope.map(k => PARTS[k]),
+    unterwegs_vor_ort: labelsOf(LOCAL, s.prefs.local),
+    interessen: labelsOf(INTERESTS, s.prefs.interests), tempo: s.prefs.pace, budget: s.prefs.budget,
+    unterkunft: labelsOf(STAYS, s.prefs.stay), besonderes: labelsOf(SPECIAL, s.prefs.special), notizen: s.prefs.notes || '',
+  };
+  let current = '';
+  if (wish && s.plan) {
+    current = '\n\nAKTUELLER PLAN (Stationen mit Nächten und eingeplanten Programmpunkten):\n' + s.plan.stops.map((st, si) =>
+      `- ${st.city} (${st.nights} Nächte): ` + s.plan.days.flatMap(d => d.items).filter(i => i.type === 'sight' && i.stop === si).map(i => i.title).join(', ')).join('\n');
+  }
+  return `Du bist ein erfahrener Reiseplaner. Plane eine Reise anhand dieser Angaben (JSON):
+${JSON.stringify(ctx, null, 1)}${current}
+${wish ? `\nWUNSCH DES REISENDEN ZUR ANPASSUNG: "${wish.slice(0, 600)}"\nPasse den Plan entsprechend an und behalte, was weiterhin passt. Ändere die Gesamtzahl Nächte nur, wenn der Wunsch das verlangt.\n` : ''}
+Regeln:
+- Wähle die Stationen passend zu Zielen und Reiseform. Land/Region bei Rundreise: sinnvolle Route mit mehreren Orten (mind. 2 Nächte pro Ort, wenn möglich). Bei "ein Standort pro Ziel": genau ein Ort pro Ziel.
+- Die Summe der Nächte entspricht naechte_total (ausser der Wunsch verlangt etwas anderes). Reihenfolge = Reiseroute ab dem Abreiseort.
+- Pro Station 8 bis 12 real existierende Sehenswürdigkeiten oder Aktivitäten, die besten für genau diese Reisenden zuerst. Namen so, wie man sie bei GetYourGuide oder Google Maps findet. Berücksichtige Saison, Kinder, Geschäftstermine, Budget und besondere Wünsche.
+- Tags je Aktivität aus: k (Kultur), f (Kulinarik), n (Natur), s (Strand), a (Nachtleben), sh (Shopping), w (Wellness), sp (Aktiv/Sport), kid (familienfreundlich), b (kurz oder abends machbar, passt nach Geschäftsterminen).
+- Reist ein Hund mit (Gruppe \"Mit Hund\" oder \"Mit Haustier\"): hundefreundliche Aktivitäten bevorzugen, Orte mit Hundeverbot meiden und in tips die Einreise- und Transportregeln für Hunde nennen.
+- Pro Station 3 bis 4 real existierende Restaurants passend zu Budget und Ernährungswünschen.
+- Beschreibungen auf Deutsch (Schweizer Rechtschreibung, kein ß), höchstens 14 Wörter.
+- summary: 2 bis 3 Sätze zur Idee der Reise. tips: 3 bis 6 praktische Tipps (Saison, Tickets früh buchen, ÖV-Pässe, Geld, Sicherheit).
+Antworte NUR mit JSON in genau diesem Format:
+{"summary":"…","tips":["…"],"stops":[{"city":"Kyoto","country":"Japan","lat":35.01,"lon":135.77,"nights":3,"why":"…","sights":[{"name":"Fushimi Inari-Taisha","desc":"…","tags":["k","n"]}],"restaurants":[{"name":"…","desc":"…"}]}]}`;
+}
+
+function cleanAI(raw) {
+  const okTags = new Set(['k', 'f', 'n', 's', 'a', 'sh', 'w', 'sp', 'kid', 'b']);
+  const arr = v => Array.isArray(v) ? v : [];
+  const seen = new Set();
+  const stops = arr(raw?.stops).slice(0, 12).map(st => ({
+    city: String(st?.city || '').trim().slice(0, 60), country: String(st?.country || '').slice(0, 60),
+    lat: Number(st?.lat), lon: Number(st?.lon), nights: clamp(parseInt(st?.nights, 10) || 1, 1, 60), why: String(st?.why || '').slice(0, 220),
+    sights: arr(st?.sights).slice(0, 16).map(x => ({ name: String(x?.name || '').trim().slice(0, 90), desc: String(x?.desc || '').slice(0, 180), tags: arr(x?.tags).map(String).filter(t => okTags.has(t)) })).filter(x => x.name),
+    restaurants: arr(st?.restaurants).slice(0, 6).map(x => ({ name: String(x?.name || '').trim().slice(0, 80), desc: String(x?.desc || '').slice(0, 160) })).filter(x => x.name),
+  })).filter(st => st.city && st.sights.length && !seen.has(norm(st.city)) && seen.add(norm(st.city)));
+  if (!stops.length) throw { code: 'invalid_json' };
+  return { summary: String(raw.summary || '').slice(0, 700), tips: arr(raw.tips).slice(0, 8).map(t => String(t).slice(0, 260)), stops };
+}
+
+function aiErrorText(e) {
+  return ({
+    not_granted: 'Du hast der Seite den Zugriff auf Claude nicht erlaubt. Der Standard-Vorschlag funktioniert weiterhin.',
+    sampling_disabled: 'Claude ist für dieses Konto nicht verfügbar.',
+    rate_limited: e?.reason === 'usage_limit' ? 'Dein Claude-Nutzungslimit ist erreicht. Versuch es später nochmals.' : 'Gerade zu viele Anfragen. Bitte in einer Minute nochmals versuchen.',
+    session_expired: 'Bitte melde dich bei Claude erneut an.',
+    refused: 'Claude hat diese Anfrage abgelehnt. Formuliere den Wunsch anders.',
+    invalid_json: 'Die Antwort war unvollständig. Bitte nochmals versuchen.',
+    empty_completion: 'Keine Antwort erhalten. Bitte nochmals versuchen.',
+  })[e?.code] || 'Verbindung zu Claude unterbrochen. Bitte nochmals versuchen.';
+}
+
+async function runAI(wish) {
+  if (!sampleFn || aiCtl) return;
+  const s = state, ctl = new AbortController();
+  aiCtl = ctl; aiMsg = null; render();
+  try {
+    const raw = await sampleFn.json(aiPrompt(s, wish), {
+      signal: ctl.signal, cache: false,
+      onText: ({ text }) => { const el = document.getElementById('aiProgress'); if (el) el.textContent = `Claude schreibt den Plan … ${Math.round(text.length / 100) / 10}k Zeichen`; },
+    });
+    const ai = cleanAI(raw);
+    ai.covered = s.dest.items.map(i => norm(i.name));
+    s.ai = ai;
+    s.overrides = { nights: {}, excluded: [] };
+    s.when.nights = ai.stops.reduce((x, st) => x + st.nights, 0);
+    ai.fp = aiFingerprint(s);
+    s.plan = null; aiWish = '';
+    aiMsg = { ok: true, text: wish ? 'Plan nach deinem Wunsch angepasst.' : 'KI-Plan erstellt.' };
+  } catch (e) {
+    if (e?.code === 'cancelled') aiMsg = { text: 'Abgebrochen.' };
+    else {
+      aiMsg = { err: true, text: aiErrorText(e) };
+      if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(e?.code)) aiMsg.hide = true;
+    }
+  } finally {
+    aiCtl = null; render();
+  }
+}
+
+function aiCardHTML() {
+  if (!sampleFn) return '';
+  const s = state, active = useAI(s), stale = s.ai && !active;
+  if (aiMsg?.hide) return `<section class="card ai-card"><div class="note warn">${esc(aiMsg.text)}</div></section>`;
+  const busy = aiCtl ? `<div class="ai-busy"><span class="spinner" aria-hidden="true"></span><span id="aiProgress">Claude plant deine Reise … das dauert meist 20–60 Sekunden.</span>
+      <button class="ghost small" data-action="aiStop" type="button">Stopp</button></div>` : '';
+  const msg = aiMsg && !aiCtl ? `<div class="note ${aiMsg.err ? 'warn' : ''}">${esc(aiMsg.text)}</div>` : '';
+  const wishBox = `<div class="ai-row"><textarea id="aiWish" placeholder="${active ? 'Was soll Claude ändern? z.B. mehr Natur, ein Regentag-Programm, 2 Tage am Meer anhängen, günstiger essen' : 'Optional: besondere Wünsche an Claude, z.B. Geheimtipps abseits der Massen'}" ${aiCtl ? 'disabled' : ''}>${esc(aiWish)}</textarea>
+      <button class="primary" data-action="${active ? 'aiRefine' : 'aiCreate'}" type="button" ${aiCtl ? 'disabled' : ''}>${active ? 'Plan anpassen' : `${inlineIcon('sparkles')} KI-Plan erstellen`}</button></div>`;
+  if (active) {
+    return `<section class="card ai-card">
+      <div class="ai-head"><h2>KI-Reiseplan</h2><span class="hint">erstellt mit Claude · <a href="#" data-action="aiOff">Standard-Vorschlag zeigen</a></span></div>
+      ${s.ai.summary ? `<p style="margin:6px 0 0">${esc(s.ai.summary)}</p>` : ''}
+      ${s.ai.stops.some(st => st.why) ? `<ul>${s.ai.stops.map(st => st.why ? `<li><b>${esc(st.city)}:</b> ${esc(st.why)}</li>` : '').join('')}</ul>` : ''}
+      ${s.ai.tips.length ? `<h3>Praktische Tipps</h3><ul>${s.ai.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <h3>Mit Claude verfeinern</h3>
+      ${wishBox}${busy}${msg}
+    </section>`;
+  }
+  return `<section class="card ai-card">
+    <div class="ai-head"><h2>Mit KI planen</h2>${s.ai && !stale ? '' : ''}</div>
+    <p class="lead" style="margin:4px 0 0">${stale ? 'Deine Angaben haben sich geändert. Lass Claude den Plan neu erstellen.' : 'Claude erstellt einen Plan für jedes Ziel weltweit: konkrete Sehenswürdigkeiten, Restaurants und Tipps, abgestimmt auf deine Angaben. Die Anfrage läuft über dein Claude-Konto.'}</p>
+    ${wishBox}${busy}${msg}
+  </section>`;
+}
+
+/* ---------- Text-Export ---------- */
+function planText() {
+  const s = state, plan = s.plan, sd = startDate(s);
+  const lines = ['REISEPLAN', ''];
+  plan.days.forEach((d, i) => {
+    const date = sd ? addDays(sd, i) : null;
+    lines.push(`Tag ${i + 1}${date ? ' (' + fmtDate(date) + ')' : ''} – ${plan.stops[d.stop].city}`);
+    d.items.filter(itemVisible).forEach(it => {
+      const t = { sight: () => `${it.title} – ${it.desc}`, travel: () => `${MODES[it.mode]?.[0]}: ${it.from || 'Abreiseort'} → ${it.to || 'Zuhause'}`, airport: () => `${it.dir === 'hin' ? 'Zum Flughafen' : 'Vom Flughafen nach Hause'} (${AIRPORT_ACCESS.find(x => x[0] === s.travel.toAirport)?.[1] || ''})`, checkin: () => `Check-in ${it.city}`, checkout: () => `Check-out ${it.city}`, work: () => 'Geschäftstermine', food: () => it.rest ? `Abendessen: ${it.rest.name}` : `Abendessen in ${it.city}`, free: () => 'Freie Zeit' }[it.type];
+      lines.push('  • ' + (t ? t() : ''));
+    });
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
+/* ---------- Aktionen ---------- */
+function findItem(uid) {
+  for (const d of state.plan.days) { const i = d.items.findIndex(x => x.uid === uid); if (i >= 0) return { d, i, it: d.items[i] }; }
+  return null;
+}
+function usedSights() { return new Set(state.plan.days.flatMap(d => d.items).filter(i => i.type === 'sight').map(i => i.sightId)); }
+function nextSight(stopIdx, preferBiz) {
+  const used = usedSights(); const pool = state.plan.stops[stopIdx].pool;
+  return (preferBiz && pool.find(p => !used.has(p.id) && p.tags.includes('b'))) || pool.find(p => !used.has(p.id));
+}
+function sightItem(sg, stop) {
+  state.plan.uid++;
+  return { uid: 'i' + state.plan.uid, type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop };
+}
+function toast(msg) {
+  const el = document.createElement('div');
+  el.textContent = msg;
+  Object.assign(el.style, { position: 'fixed', bottom: '20px', left: '50%', transform: 'translateX(-50%)', background: 'var(--text)', color: 'var(--bg)', padding: '10px 16px', borderRadius: '10px', zIndex: 99, fontSize: '14px' });
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2200);
+}
+function addDest(name, type) {
+  name = (name || '').trim(); if (!name) return;
+  const r = lookupPlace(name);
+  const finalName = r ? r.name : name;
+  if (state.dest.items.some(it => norm(it.name) === norm(finalName))) { toast('Schon in der Liste'); return; }
+  state.dest.items.push({ name: finalName, type: type && type !== 'auto' ? type : (r ? r.type : 'stadt') });
+  state.overrides.excluded = state.overrides.excluded.filter(x => norm(x) !== norm(finalName));
+  if (state.dest.items.length > 1 && state.dest.form === 'einzel') state.dest.form = 'kombi';
+  invalidate();
+}
+function regen() { state.plan = null; render(); }
+
+const actions = {
+  next() {
+    if (state.step === 0 && !state.dest.items.length) return;
+    state.step = Math.min(4, state.step + 1); state.maxStep = Math.max(state.maxStep, state.step);
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  prev() { state.step = Math.max(0, state.step - 1); render(); },
+  goto(v) { state.step = +v; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+  destAdd() { addDest(document.getElementById('destInput').value, document.getElementById('destType').value); render(); document.getElementById('destInput')?.focus(); },
+  destQuick(v) { addDest(v); render(); },
+  destDel(v) { state.dest.items.splice(+v, 1); invalidate(); render(); },
+  destUp(v) { const i = +v; const it = state.dest.items.splice(i, 1)[0]; state.dest.items.splice(i - 1, 0, it); invalidate(); render(); },
+  setForm(v) { state.dest.form = v; invalidate(); render(); },
+  toggle(v) {
+    const [path, val] = v.split(':'); const arr = getPath(state, path);
+    const i = arr.indexOf(val); i >= 0 ? arr.splice(i, 1) : arr.push(val);
+    if (path === 'trip.groups') {
+      const g = state.trip.groups.filter(x => x !== 'hund');
+      if (g.length === 1 && g[0] === 'allein') state.trip.adults = 1;
+      if (g.length === 1 && g[0] === 'paar') state.trip.adults = 2;
+      if (val === 'familie' && i < 0 && state.trip.children === 0) state.trip.children = 1;
+    }
+    invalidate(); render();
+  },
+  set(v) { const [path, val] = v.split(':'); setPath(state, path, val); invalidate(); render(); },
+  setMode(v) { state.travel.mode = v; invalidate(); render(); },
+  // Verfeinerung
+  refineSet(v) { const [path, val] = v.split(':'); setPath(state, path, val); regen(); },
+  refineToggle(v) { actions.toggle(v); },
+  refineForm(v) { state.dest.form = v; state.overrides.nights = {}; regen(); },
+  reshuffle() { state.seed = (state.seed || 0) + 1; regen(); toast('Neue Alternativen erstellt'); },
+  nights(v) {
+    const idx = v.lastIndexOf(':'); const city = v.slice(0, idx), delta = +v.slice(idx + 1);
+    const st = state.plan.stops.find(x => x.city === city); if (!st) return;
+    const n = st.nights + delta; if (n < 1) return;
+    // aktuelle Verteilung fixieren, damit sich nur diese Station ändert
+    state.plan.stops.forEach(x => { state.overrides.nights[x.city] = x.nights; });
+    state.overrides.nights[city] = n;
+    state.when.nights = Math.max(1, state.when.nights + delta);
+    regen();
+  },
+  dropStop(v) {
+    const keepAI = useAI(state);
+    const st = state.plan.stops.find(x => x.city === v);
+    const idx = state.dest.items.findIndex(it => norm(it.name) === norm(v));
+    if (idx >= 0) state.dest.items.splice(idx, 1); else state.overrides.excluded.push(v);
+    delete state.overrides.nights[v];
+    // Nächte auf andere Stationen verteilen: Fixierungen lösen
+    state.overrides.nights = {};
+    void st;
+    if (keepAI) state.ai.fp = aiFingerprint(state);
+    regen();
+  },
+  restoreStop(v) { state.overrides.excluded = state.overrides.excluded.filter(x => x !== v); regen(); },
+  addStop() {
+    const el = document.getElementById('addStop'); const name = el.value.trim(); if (!name) return;
+    const keepAI = useAI(state);
+    const keptNights = state.plan ? Object.fromEntries(state.plan.stops.map(x => [x.city, x.nights])) : {};
+    addDest(name);
+    if (keepAI) state.overrides.nights = keptNights;
+    if (state.dest.form === 'einzel') state.dest.form = 'kombi';
+    state.when.nights += 2;
+    if (keepAI) state.ai.fp = aiFingerprint(state); else state.overrides.nights = {};
+    regen();
+  },
+  swap(uid) {
+    const f = findItem(uid); if (!f) return;
+    const sg = nextSight(f.it.stop, f.d.items.some(x => x.type === 'work'));
+    if (!sg) { toast('Keine weiteren Vorschläge für diesen Ort'); return; }
+    f.d.items[f.i] = sightItem(sg, f.it.stop); render();
+  },
+  remove(uid) { const f = findItem(uid); if (!f) return; f.d.items.splice(f.i, 1); render(); },
+  addSight(v) {
+    const d = state.plan.days[+v]; const sg = nextSight(d.stop, false);
+    if (!sg) { toast('Alle Vorschläge für diesen Ort sind schon im Plan'); return; }
+    const foodIdx = d.items.findIndex(x => x.type === 'food');
+    d.items.splice(foodIdx >= 0 ? foodIdx : d.items.length, 0, sightItem(sg, d.stop)); render();
+  },
+  print() { window.print(); },
+  toggleScope(v) {
+    const i = state.scope.indexOf(v);
+    if (i >= 0) { if (state.scope.length === 1) { toast('Mindestens ein Teil muss ausgewählt sein'); return; } state.scope.splice(i, 1); } else state.scope.push(v);
+    state.view = 'all'; render();
+  },
+  setView(v) { state.view = v; render(); },
+  hideProvider(v) { if (!state.hiddenProviders.includes(v)) state.hiddenProviders.push(v); render(); },
+  showProvider(v) { state.hiddenProviders = state.hiddenProviders.filter(x => x !== v); render(); },
+  aiCreate() { runAI(aiWish.trim()); },
+  aiRefine() { if (!aiWish.trim()) { toast('Schreib zuerst, was Claude ändern soll'); return; } runAI(aiWish.trim()); },
+  aiStop() { aiCtl?.abort(); },
+  aiOff() { state.ai = null; aiMsg = null; regen(); },
+  async copy() {
+    const text = planText();
+    try { await navigator.clipboard.writeText(text); toast('Plan in die Zwischenablage kopiert'); }
+    catch {
+      const box = document.getElementById('copyBox');
+      if (box) { box.value = text; box.hidden = false; box.focus(); box.select(); }
+      toast('Text markiert – mit Cmd/Ctrl+C kopieren');
+    }
+  },
+};
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.tagName === 'SELECT') return;
+  if (el.tagName === 'A') e.preventDefault();
+  const fn = actions[el.dataset.action];
+  if (fn) fn(el.dataset.value);
+});
+function readInput(el) {
+  if (el.dataset.bool) return el.checked;
+  if (el.dataset.num) return el.value === '' ? 0 : Math.max(0, parseInt(el.value, 10) || 0);
+  return el.value;
+}
+app.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'aiWish') { aiWish = el.value; return; }
+  const b = el.dataset.bind; if (!b) return;
+  setPath(state, b, readInput(el)); invalidate(); save();
+});
+app.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.actionChange === 'partStatus') { state.partStatus[el.dataset.value] = el.value; render(); return; }
+  if (el.dataset.actionChange === 'changeMode') {
+    const f = findItem(el.dataset.value); if (f) { f.it.mode = el.value; render(); }
+    return;
+  }
+  const b = el.dataset.bind; if (!b) return;
+  setPath(state, b, readInput(el));
+  if (b === 'trip.adults') state.trip.adults = Math.max(1, state.trip.adults);
+  if (b === 'when.nights') state.when.nights = clamp(state.when.nights, 1, 60);
+  if (b === 'travel.from') state.travel.mode = '';
+  invalidate();
+  if (el.dataset.rerender) render(); else save();
+});
+app.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'destInput') { e.preventDefault(); actions.destAdd(); }
+  if (e.target.id === 'addStop') { e.preventDefault(); actions.addStop(); }
+});
+let resetArmed = null;
+document.getElementById('resetBtn').addEventListener('click', e => {
+  const btn = e.currentTarget;
+  if (!resetArmed) {
+    btn.textContent = 'Wirklich alles löschen?';
+    resetArmed = setTimeout(() => { resetArmed = null; btn.textContent = 'Neu starten'; }, 3500);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null; btn.textContent = 'Neu starten';
+  aiCtl?.abort(); aiMsg = null; aiWish = '';
+  state = defaultState(); render();
+});
+
+/* ---------- Web-App: Offline & Installation (nur ausserhalb von Claude) ---------- */
+if (!window.claude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e;
+  const b = document.getElementById('installBtn'); if (b) b.hidden = false;
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch {}
+  installEvt = null; document.getElementById('installBtn').hidden = true;
+});
+window.addEventListener('appinstalled', () => { const b = document.getElementById('installBtn'); if (b) b.hidden = true; toast('Ferienplaner wurde installiert'); });
+
+render();
+</script>
+</body>
+</html>
