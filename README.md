@@ -2,7 +2,7 @@
 
 Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos (`img/`).
 
-- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 4)
+- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 5)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
 ## Funktionen (Stand 21.11.2026)

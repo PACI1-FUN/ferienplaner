@@ -7,62 +7,32 @@
 <style>
 /* Layout: Assistent in Karten, Vorschlag als Tagesplan mit Seitenleiste zum Verfeinern */
 :root {
-  --bg: #e3f1fb;
-  --surface: #ffffff;
-  --surface-2: #eef6fc;
-  --text: #172533;
-  --muted: #5a6b7b;
-  --border: #cfe2f0;
-  --accent: #0b6fa4;
-  --accent-2: #dcefff;
-  --p-sky: #d7ecff; --p-sun: #ffefc2; --p-mint: #d6f5e6; --p-peach: #ffe0d6; --p-lilac: #e9e0ff; --p-rose: #ffdbe8;
-  --accent-text: #ffffff;
-  --warn: #b45309;
-  --danger: #b42318;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
+  /* Eine Welt: violetter Grund, dunkle Karten mit feinem Rand, Linien-Icons in schwarzen Kreisen, Flieder-Buttons */
+  --bg: #2a1a3b;
+  --bg-2: #1f1430;
+  --surface: #25222b;
+  --surface-2: #1d1b22;
+  --text: #f4f0f8;
+  --muted: #b7afc2;
+  --border: #5b5566;
+  --accent: #b9a0c8;
+  --accent-2: #3b2e4b;
+  --accent-text: #2c0f40;
+  --ico-bg: #141217;
+  --c-red: #ef8b8b; --c-blue: #8fb4e3; --c-lilac: #cdb4e2; --c-mint: #8fd8b6; --c-sun: #f2d37c; --c-peach: #f4b28c; --c-white: #f4f0f8;
+  --warn: #f2b066;
+  --danger: #f08a8a;
+  --radius: 24px;
+  --shadow: none;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-head: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e1b26;
-    --surface: #152532;
-    --surface-2: #1b2e3d;
-    --text: #e6eef5;
-    --muted: #93a7b8;
-    --border: #284154;
-    --accent: #5cc3f5;
-    --accent-2: #173a52;
-    --accent-text: #06202f;
-    --p-sky: #1d3a52; --p-sun: #3d3418; --p-mint: #173d30; --p-peach: #43281f; --p-lilac: #2c2648; --p-rose: #432232;
-    --warn: #f59e0b;
-    --danger: #f87171;
-    --shadow: none;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-    --bg: #0e1b26;
-    --surface: #152532;
-    --surface-2: #1b2e3d;
-    --text: #e6eef5;
-    --muted: #93a7b8;
-    --border: #284154;
-    --accent: #5cc3f5;
-    --accent-2: #173a52;
-    --accent-text: #06202f;
-    --p-sky: #1d3a52; --p-sun: #3d3418; --p-mint: #173d30; --p-peach: #43281f; --p-lilac: #2c2648; --p-rose: #432232;
-    --warn: #f59e0b;
-    --danger: #f87171;
-    --shadow: none;
-    color-scheme: dark;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
   font-family: var(--font-body);
-  background: var(--bg); color: var(--text); line-height: 1.5; font-size: 15px;
+  background: var(--bg) radial-gradient(1200px 600px at 50% -10%, #4a2d66 0%, var(--bg) 60%, var(--bg-2) 100%) fixed; color: var(--text); line-height: 1.5; font-size: 15px; min-height: 100vh;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 h1, h2, h3, .brand { font-family: var(--font-head); text-wrap: balance; }
@@ -74,13 +44,12 @@ a { color: var(--accent); }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; max-width: 980px; margin: 0 auto; }
 .top-actions button { white-space: nowrap; }
 .brand { font-weight: 700; font-size: 18px; display: flex; gap: 8px; align-items: center; }
-.logo { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; background: var(--p-sun); font-size: 20px; transform: rotate(-8deg); transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
-.brand:hover .logo { transform: rotate(10deg) scale(1.08); }
-.emo { display: inline-block; transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
-.chip:hover .emo, .tab:hover .emo { transform: scale(1.3) rotate(-10deg); }
-.chip.on .emo { animation: pop .35s cubic-bezier(.34,1.56,.64,1); }
-@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35) rotate(8deg); } 100% { transform: scale(1); } }
-@keyframes wiggle { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.08); } }
+.logo { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ico-bg); color: var(--c-lilac); border: 1px solid var(--border); }
+.logo svg { width: 22px; height: 22px; }
+.emo { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ico-bg); color: var(--c-lilac); flex: none; vertical-align: middle; }
+.emo svg { width: 15px; height: 15px; }
+.chip .emo { margin-left: -6px; }
+.chip.on .emo { color: var(--c-white); }
 
 .stepper { display: flex; gap: 6px; max-width: 980px; margin: 0 auto 18px; overflow-x: auto; }
 .stepper button {
@@ -166,19 +135,18 @@ button.small, a.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; 
 .day-head .t { font-weight: 700; }
 .day-head .d { color: var(--muted); font-size: 13px; }
 .items { padding: 4px 14px; }
-.item { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: start; }
+.item { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: start; }
 .item:last-child { border-bottom: none; }
-.item .ico { width: 38px; height: 38px; display: grid; place-items: center; font-size: 19px; border-radius: 13px; background: var(--p-sky); transform: rotate(-5deg); transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
-.item:nth-child(even) .ico { transform: rotate(4deg); border-radius: 50% 42% 55% 45%; }
-.item:hover .ico { animation: wiggle .5s ease-in-out; }
-.item.sight .ico { background: var(--p-sky); }
-.item.food .ico { background: var(--p-peach); }
-.item.travel .ico, .item.airport .ico { background: var(--p-lilac); }
-.item.checkin .ico, .item.checkout .ico { background: var(--p-mint); }
-.item.work .ico { background: var(--p-rose); }
-.item.free .ico { background: var(--p-sun); }
-.stepper .emo { margin-right: 4px; }
-@media (prefers-reduced-motion: reduce) { .logo, .emo, .item .ico { transition: none !important; animation: none !important; } }
+.item .ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--ico-bg); color: var(--c-white); }
+.item .ico svg { width: 22px; height: 22px; }
+.item.sight .ico { color: var(--c-red); }
+.item.food .ico { color: var(--c-peach); }
+.item.travel .ico, .item.airport .ico { color: var(--c-lilac); }
+.item.checkin .ico, .item.checkout .ico { color: var(--c-mint); }
+.item.work .ico { color: var(--c-blue); }
+.item.free .ico { color: var(--c-sun); }
+.stepper .emo { margin-right: 6px; width: 22px; height: 22px; }
+.stepper .emo svg { width: 13px; height: 13px; }
 .item .title { font-weight: 600; }
 .item .desc { color: var(--muted); font-size: 13px; }
 .item .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -234,6 +202,22 @@ button.small, a.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; 
 .platform-wrap .x { position: absolute; top: 6px; right: 6px; }
 .prov-list { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* Vorbild-Stil */
+.btn-ic { display: inline-grid; width: 18px; height: 18px; }
+.btn-ic svg { width: 18px; height: 18px; }
+.day { border-radius: var(--radius); }
+.day-head { background: transparent; }
+.chip, .tab, .stepper button { border-color: var(--border); background: var(--surface); }
+.chip { padding: 7px 14px 7px 12px; }
+button.primary { border-radius: 999px; padding: 11px 22px; border: 2px solid #cdb9d9; font-weight: 600; }
+button.secondary, a.btn, button.ghost { border-radius: 999px; }
+input, select, textarea { background: var(--surface-2); border-radius: 14px; }
+.dest-item, .stay, .place, .platform { border-radius: 18px; }
+.platform b::after { content: ""; }
+.item .links a { background: var(--surface-2); }
+.badge { background: var(--accent-2); color: var(--text); }
+.ai-card { background: var(--surface); }
+
 /* KI */
 .ai-card { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-2), var(--surface) 70%); }
 .ai-card .ai-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -256,7 +240,7 @@ button.small, a.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; 
 }
 </style>
 <header class="topbar">
-  <div class="brand"><span class="logo" aria-hidden="true">🌴</span> Ferienplaner</div>
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span> Ferienplaner</div>
   <div class="top-actions">
     <button class="ghost" id="resetBtn" type="button">Neu starten</button>
   </div>
@@ -1059,7 +1043,64 @@ function costs(s, plan) {
 const app = document.getElementById('app');
 const stepper = document.getElementById('stepper');
 
-function emo(label) { return String(label).replace(/^(\p{Extended_Pictographic}[\u200d\ufe0f\p{Extended_Pictographic}\p{Emoji_Modifier}]*)\s/u, '<span class="emo" aria-hidden="true">$1</span> '); }
+
+/* ---------- Linien-Icons (eigene Zeichnungen, 24er-Raster) ---------- */
+const ICONS = {
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  suitcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M8 7v13M16 7v13"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5h6v2M3 12.5h18M11 12.5v1.5h2v-1.5"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  heart: '<path d="M12 20s-7.5-4.6-9-9.3C1.9 7.2 4.3 4 7.6 4c2 0 3.4 1.1 4.4 2.6C13 5.1 14.4 4 16.4 4c3.3 0 5.7 3.2 4.6 6.7C19.5 15.4 12 20 12 20z"/>',
+  sparkles: '<path d="M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  plane: '<path d="M21 3.5L3 10.5l7 2.8 2.8 7.2z"/><path d="M10 13.3L21 3.5"/>',
+  train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8.5 21l1.5-4M15.5 21L14 17"/><path d="M9 13.5h.01M15 13.5h.01"/>',
+  car: '<path d="M4 16.5V12l2.2-5h11.6L20 12v4.5z"/><path d="M4 12h16"/><circle cx="8" cy="16.5" r="1.7"/><circle cx="16" cy="16.5" r="1.7"/>',
+  taxi: '<path d="M4 17V12.5l2.2-4.5h11.6L20 12.5V17z"/><path d="M4 12.5h16M10 8V5.5h4V8"/><circle cx="8" cy="17" r="1.7"/><circle cx="16" cy="17" r="1.7"/>',
+  bus: '<rect x="5" y="3" width="14" height="15" rx="2.5"/><path d="M5 11h14M8 18v3M16 18v3"/><path d="M8.5 14.5h.01M15.5 14.5h.01"/>',
+  ship: '<path d="M3 15l2.2 5h13.6l2.2-5z"/><path d="M5.5 15V9h13v6M9.5 9V5h5v4"/>',
+  walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6-2.5-2.5L11 8l3 2.5 3 .8M12 15l3 2.2.8 3.8"/>',
+  bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M13.5 5.5H16l-1 3.5"/>',
+  utensils: '<path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M8 3v6"/><path d="M17 21V3c-2 1.2-3 4-3 8h3"/>',
+  glass: '<path d="M4 4h16l-8 9z"/><path d="M12 13v7M8 20h8"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  columns: '<path d="M12 3l8.5 5.5h-17z"/><path d="M6 11v6.5M10 11v6.5M14 11v6.5M18 11v6.5M3.5 21h17M4.5 18h15"/>',
+  mountain: '<path d="M2 20l7-12 4 6 2.5-3.5L22 20z"/><path d="M7.4 10.8l1.6 1.4 1.5-1.2"/>',
+  tree: '<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
+  umbrella: '<path d="M3 11a9 9 0 0 1 18 0z"/><path d="M12 11v7.5a2 2 0 0 1-4 0"/>',
+  city: '<path d="M3 21h18M5 21V9h6v12M11 21V4h8v17"/><path d="M8 12v.01M8 16v.01M14 8v.01M16.5 8v.01M14 12v.01M16.5 12v.01M14 16v.01M16.5 16v.01"/>',
+  leaf: '<path d="M5 19C5 11 10 5 20 4c-1 10-7 15-15 15z"/><path d="M5 19l7.5-7.5"/>',
+  palm: '<path d="M12.5 21c0-4.5-.3-8.6-1.5-12"/><path d="M11 9C9 5.2 5.2 5 3 7c3-.2 5.3.8 8 2zM11 9c2-3.8 6-4.8 9-2.8-3-.2-6 .8-9 2.8zM11 9c-3.2.2-5.8 2.3-6 5.2C7 12.3 9 10.4 11 9zM11 9c3.2.2 5.8 2.3 6 5.2C15 12.3 13 10.4 11 9z"/><path d="M6 21h12"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
+  couple: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5M10.5 20c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/>',
+  family: '<circle cx="7" cy="6" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="12" cy="12" r="2"/><path d="M3 20v-4a4 4 0 0 1 8 0M13 20v-4a4 4 0 0 1 8 0M10 20v-2a2 2 0 0 1 4 0v2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2c2 .8 3.5 2.8 3.5 5.8"/>',
+  tie: '<path d="M10 3h4l-1 3.2 2 9.8-3 4-3-4 2-9.8z"/>',
+  dog: '<path d="M5 9.5l1-5.5 3.2 3h5.6L18 4l1 5.5c1 2 1 4.2 0 6.2-1.4 2.9-4 4.8-7 4.8s-5.6-1.9-7-4.8c-1-2-1-4.2 0-6.2z"/><path d="M9.5 12v.01M14.5 12v.01M11 15.5h2l-1 1.2z"/>',
+  bell: '<path d="M4 17.5h16M12 6a7 7 0 0 1 7 7v1.5H5V13a7 7 0 0 1 7-7zM12 3.5V6M3 21h18"/>',
+  bed: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>',
+  hotel: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M10.5 21v-4h3v4"/>',
+  house: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-2.6 0-4-1.3-5.4-3.4L3.8 15a1.5 1.5 0 0 1 2.4-1.8L8 15.5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+  shuffle: '<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+};
+const EMOJI_ICON = {
+  '📍': 'pin', '🧳': 'suitcase', '🗓️': 'calendar', '💛': 'heart', '✨': 'sparkles', '☀️': 'sun', '⛴️': 'ship', '✈️': 'plane',
+  '🌴': 'palm', '🌺': 'palm', '🍝': 'utensils', '🍽️': 'utensils', '🍸': 'glass', '🏔️': 'mountain', '🏖️': 'umbrella', '🏙️': 'city',
+  '🏛️': 'columns', '🏞️': 'tree', '🏠': 'house', '🏨': 'hotel', '🐕': 'dog', '👔': 'tie', '👨‍👩‍👧': 'family', '💑': 'couple', '💼': 'briefcase',
+  '🔀': 'shuffle', '🗺️': 'map', '🙋': 'hand', '🚆': 'train', '🚇': 'train', '🚌': 'bus', '🚕': 'taxi', '🚗': 'car', '🚙': 'car',
+  '🚴': 'bike', '🚵': 'bike', '🚶': 'walk', '🛍️': 'bag', '🛎️': 'bell', '🛏️': 'bed', '🧍': 'user', '🧑‍🤝‍🧑': 'users', '🧖': 'leaf', '🧭': 'compass',
+};
+const EMOJI_ICON_N = Object.fromEntries(Object.entries(EMOJI_ICON).map(([k, v]) => [k.replace(/️/g, ''), v]));
+function svgIcon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.compass}</svg>`;
+}
+const iconFor = e => svgIcon(EMOJI_ICON_N[String(e).replace(/️/g, '')] || 'compass');
+const inlineIcon = name => `<span class="btn-ic">${svgIcon(name)}</span>`;
+
+function emo(label) { return String(label).replace(/^(\p{Extended_Pictographic}[\u200d\ufe0f\p{Extended_Pictographic}\p{Emoji_Modifier}]*)\s/u, (m, e) => `<span class="emo" aria-hidden="true">${iconFor(e)}</span> `); }
 function chip(on, action, value, label, extra = '') {
   label = emo(label);
   return `<button type="button" class="chip ${on ? 'on' : ''} ${extra}" data-action="${action}" data-value="${esc(value)}">${label}</button>`;
@@ -1073,7 +1114,7 @@ function navButtons(nextLabel = 'Weiter →', canNext = true) {
 
 function renderStepper() {
   stepper.innerHTML = STEPS.map((t, i) =>
-    `<button type="button" data-action="goto" data-value="${i}" class="${i === state.step ? 'active' : ''} ${i < state.step ? 'done' : ''}" ${i > state.maxStep ? 'disabled' : ''}><span class="emo" aria-hidden="true">${STEP_ICONS[i]}</span>${t}</button>`).join('');
+    `<button type="button" data-action="goto" data-value="${i}" class="${i === state.step ? 'active' : ''} ${i < state.step ? 'done' : ''}" ${i > state.maxStep ? 'disabled' : ''}><span class="emo" aria-hidden="true">${iconFor(STEP_ICONS[i])}</span>${t}</button>`).join('');
 }
 
 function render() {
@@ -1100,8 +1141,6 @@ function renderDest() {
       <button class="icon-btn" title="Entfernen" data-action="destDel" data-value="${i}">✕</button>
     </div>`;
   }).join('');
-  const quick = ['Italien', 'Toskana', 'Paris', 'Barcelona', 'Schweiz', 'Lissabon', 'Mallorca', 'Wien', 'New York', 'Tokio']
-    .filter(q => !s.dest.items.some(it => norm(it.name) === norm(q)));
   const multi = s.dest.items.length > 1 || s.dest.items.some(it => { const r = lookupPlace(it.name); return r && r.cities.length > 1; });
   return `<section class="card">
     <h2>Wohin soll die Reise gehen?</h2>
@@ -1114,7 +1153,6 @@ function renderDest() {
         <select id="destType"><option value="auto">Automatisch</option><option value="land">Land</option><option value="region">Region</option><option value="stadt">Stadt</option></select></div>
       <button class="primary" data-action="destAdd" type="button">Hinzufügen</button>
     </div>
-    ${quick.length ? `<p class="hint" style="margin:12px 0 6px">Beliebt:</p><div class="chips">${quick.map(q => chip(false, 'destQuick', q, '+ ' + esc(q))).join('')}</div>` : ''}
     <div class="dest-list">${items || '<p class="hint">Noch kein Ziel ausgewählt.</p>'}</div>
 
     <h3>Reiseform</h3>
@@ -1208,7 +1246,7 @@ function renderPrefs() {
       <div class="field" style="flex:3 1 260px"><label>Weitere Wünsche / Notizen</label><textarea data-bind="prefs.notes" placeholder="z.B. Hotel mit Pool, Geburtstag am 3. Tag, keine Museen am Montag …">${esc(p.notes)}</textarea></div>
       <div class="field" style="flex:1 1 120px"><label>Währung</label><select data-bind="prefs.currency"><option ${p.currency === 'CHF' ? 'selected' : ''}>CHF</option><option ${p.currency === 'EUR' ? 'selected' : ''}>EUR</option></select></div>
     </div>
-    ${navButtons('Vorschlag erstellen ✨', true)}
+    ${navButtons(`${inlineIcon('sparkles')} Vorschlag erstellen`, true)}
   </section>`;
 }
 
@@ -1231,7 +1269,7 @@ function itemHTML(it, day, date) {
     const d = A && B ? dist(A, B) : null;
     desc = `${label}${d ? ` · ca. ${Math.round(d)} km · ${travelDuration(it.mode, d)}` : ''}`;
     links = travelLinks(it, dISO);
-    if (hasDog(s) && it.dir !== 'transfer' || hasDog(s) && it.mode === 'flug') desc += ' · 🐕 ' + ({ flug: 'Hund: Transportbedingungen der Airline früh prüfen (Kabine/Frachtraum, Box).', bahn: 'Hund: Billett bzw. Hunde-Tageskarte lösen.', bus: 'Hund: FlixBus nimmt in der Regel nur Assistenzhunde mit – vorab prüfen.', auto: 'Hund: Pausen alle 2–3 Stunden einplanen.', faehre: 'Hund: Kabine oder Zwinger auf der Fähre reservieren.' }[it.mode] || 'Hundebedingungen prüfen.');
+    if (hasDog(s) && it.dir !== 'transfer' || hasDog(s) && it.mode === 'flug') desc += ' · ' + ({ flug: 'Hund: Transportbedingungen der Airline früh prüfen (Kabine/Frachtraum, Box).', bahn: 'Hund: Billett bzw. Hunde-Tageskarte lösen.', bus: 'Hund: FlixBus nimmt in der Regel nur Assistenzhunde mit – vorab prüfen.', auto: 'Hund: Pausen alle 2–3 Stunden einplanen.', faehre: 'Hund: Kabine oder Zwinger auf der Fähre reservieren.' }[it.mode] || 'Hundebedingungen prüfen.');
     acts = `<select class="small" data-action-change="changeMode" data-value="${it.uid}" style="width:auto;padding:3px 6px;font-size:12px">${Object.keys(MODES).map(m => `<option value="${m}" ${m === it.mode ? 'selected' : ''}>${MODES[m][0]}</option>`).join('')}</select>`;
     void to;
   } else if (it.type === 'airport') {
@@ -1276,7 +1314,7 @@ function itemHTML(it, day, date) {
     links = [a(L.gyg(it.city, dISO), 'Weitere Ideen · GetYourGuide', 'gyg')];
     acts = `<button class="icon-btn" title="Entfernen" data-action="remove" data-value="${it.uid}">✕</button>`;
   }
-  return `<div class="item ${it.type}"><div class="ico">${ico}</div><div><div class="title">${title}</div>${desc ? `<div class="desc">${desc}</div>` : ''}${links.filter(Boolean).length ? `<div class="links">${links.join('')}</div>` : ''}</div><div class="acts">${acts}</div></div>`;
+  return `<div class="item ${it.type}"><div class="ico">${iconFor(ico)}</div><div><div class="title">${title}</div>${desc ? `<div class="desc">${desc}</div>` : ''}${links.filter(Boolean).length ? `<div class="links">${links.join('')}</div>` : ''}</div><div class="acts">${acts}</div></div>`;
 }
 
 function stayHint(s) {
@@ -1384,7 +1422,7 @@ function renderPlan() {
     <div class="route">${route.map((r, i) => `${i ? '<span class="arrow">→</span>' : ''}<span class="${i === 0 || i === route.length - 1 ? '' : 'stop'}">${esc(r)}</span>`).join('')}</div>
     ${gallery}
     ${s.prefs.notes ? `<div class="note"><b>Deine Notizen:</b> ${esc(s.prefs.notes)}</div>` : ''}
-    ${hasDog(s) ? `<div class="note">🐕 <b>Mit Hund unterwegs:</b> Unterkunftslinks filtern auf hundefreundlich. Für Auslandsreisen braucht der Hund in der Regel Heimtierausweis, Chip und gültige Tollwutimpfung – Einreisebestimmungen des Ziellandes früh prüfen.</div>` : ''}
+    ${hasDog(s) ? `<div class="note"><b>Mit Hund unterwegs:</b> Unterkunftslinks filtern auf hundefreundlich. Für Auslandsreisen braucht der Hund in der Regel Heimtierausweis, Chip und gültige Tollwutimpfung – Einreisebestimmungen des Ziellandes früh prüfen.</div>` : ''}
     ${plan.stops.some(st => st.unknown) ? `<div class="note warn">Für Orte ausserhalb unserer Wissensbasis zeigen wir allgemeine Programmpunkte mit direkten Such-Links zu den Anbietern.${sampleFn ? ' Mit dem KI-Plan bekommst du konkrete Sehenswürdigkeiten und Restaurants.' : ''}</div>` : ''}
     <textarea id="copyBox" hidden readonly aria-label="Reiseplan als Text"></textarea>
   </section>
@@ -1429,7 +1467,7 @@ function renderPlan() {
         <p class="hint" style="margin-top:0">Angetippte Anbieter werden ausgeblendet.</p>
         <div class="prov-list">${PROVIDERS.filter(p => p[0] !== 'gmaps').map(p => chip(!isHidden(p[0]), isHidden(p[0]) ? 'showProvider' : 'hideProvider', p[0], esc(p[1]), 'small')).join('')}</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-          <button class="primary" data-action="reshuffle" type="button">🔀 Alternativen vorschlagen</button>
+          <button class="primary" data-action="reshuffle" type="button">${inlineIcon('shuffle')} Alternativen vorschlagen</button>
           <button class="secondary" data-action="goto" data-value="0" type="button">Angaben bearbeiten</button>
         </div>
       </div>
@@ -1550,7 +1588,7 @@ function aiCardHTML() {
       <button class="ghost small" data-action="aiStop" type="button">Stopp</button></div>` : '';
   const msg = aiMsg && !aiCtl ? `<div class="note ${aiMsg.err ? 'warn' : ''}">${esc(aiMsg.text)}</div>` : '';
   const wishBox = `<div class="ai-row"><textarea id="aiWish" placeholder="${active ? 'Was soll Claude ändern? z.B. mehr Natur, ein Regentag-Programm, 2 Tage am Meer anhängen, günstiger essen' : 'Optional: besondere Wünsche an Claude, z.B. Geheimtipps abseits der Massen'}" ${aiCtl ? 'disabled' : ''}>${esc(aiWish)}</textarea>
-      <button class="primary" data-action="${active ? 'aiRefine' : 'aiCreate'}" type="button" ${aiCtl ? 'disabled' : ''}>${active ? 'Plan anpassen' : '✨ KI-Plan erstellen'}</button></div>`;
+      <button class="primary" data-action="${active ? 'aiRefine' : 'aiCreate'}" type="button" ${aiCtl ? 'disabled' : ''}>${active ? 'Plan anpassen' : `${inlineIcon('sparkles')} KI-Plan erstellen`}</button></div>`;
   if (active) {
     return `<section class="card ai-card">
       <div class="ai-head"><h2>KI-Reiseplan</h2><span class="hint">erstellt mit Claude · <a href="#" data-action="aiOff">Standard-Vorschlag zeigen</a></span></div>
