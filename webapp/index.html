@@ -32,7 +32,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; }
+html, body { margin: 0; overflow-x: hidden; overscroll-behavior-x: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   font-family: var(--font-body);
   background: var(--bg) radial-gradient(1200px 600px at 50% -10%, #4a2d66 0%, var(--bg) 60%, var(--bg-2) 100%) fixed; color: var(--text); line-height: 1.5; font-size: 15px; min-height: 100vh;
@@ -225,6 +226,16 @@ button.small, a.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; 
 .platform-wrap .x { position: absolute; top: 6px; right: 6px; }
 .prov-list { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* Handy: kein Auto-Zoom (iOS zoomt bei Schrift < 16px), nichts breiter als der Bildschirm */
+@media (max-width: 700px) {
+  input, select, textarea { font-size: 16px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .place .cap { padding: 6px 8px 8px; }
+}
+.item > div, .dest-item > *, .stay, .place, .card { min-width: 0; }
+.item .title, .item .desc, .dest-item .resolved { overflow-wrap: anywhere; }
+select, input, textarea, img { max-width: 100%; }
+
 /* Vorbild-Stil */
 .btn-ic { display: inline-grid; width: 18px; height: 18px; }
 .btn-ic svg { width: 18px; height: 18px; }
@@ -269,6 +280,11 @@ input, select, textarea { background: var(--surface-2); border-radius: 14px; }
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ferienplaner">
 <meta name="description" content="Ferien planen: Ziel, Reiseart, Anreise und Wünsche – mit Tagesplan und Links zu Booking.com, GetYourGuide, Uber und mehr.">
+<style>
+/* Installierte App: Inhalt unter Statusleiste/Notch freihalten, Band dahinter einfärben */
+:root { padding-top: env(safe-area-inset-top, 0px); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: #2a1a3b; z-index: 30; }
+</style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 </head>
@@ -294,6 +310,200 @@ input, select, textarea { background: var(--surface-2); border-radius: 14px; }
 // Sehenswürdigkeit: "Name;Tags;Kurzbeschreibung"
 // Tags: k=Kultur, f=Kulinarik, n=Natur, s=Strand, a=Ausgehen, sh=Shopping, kid=Familie, w=Wellness, sp=Aktiv/Sport, b=Business-tauglich (kurz, abends)
 const CITIES = {
+  "Siena": { c: "Italien", lat: 43.32, lon: 11.33, s: [
+    "Piazza del Campo;k,f,b;Muschelförmiger Platz mit Torre del Mangia",
+    "Dom von Siena;k;Gotischer Dom mit Marmorboden",
+    "Torre del Mangia;k,sp;Turmaufstieg über die Altstadt",
+    "Contrade-Spaziergang;k,kid;Die Stadtviertel des Palio entdecken",
+    "Weintour Montalcino & Brunello;f,n;Weingüter im Val d'Orcia",
+    "Val d'Orcia & Pienza;n,k;Zypressenalleen und Renaissance-Städtchen"] },
+  "Pisa": { c: "Italien", lat: 43.72, lon: 10.40, s: [
+    "Schiefer Turm & Piazza dei Miracoli;k,kid,b;Weltberühmtes Ensemble",
+    "Dom & Baptisterium;k;Romanische Pracht",
+    "Lungarno-Spaziergang;k,f,b;Flaniermeile am Arno",
+    "Borgo Stretto;sh,f;Arkadengasse mit Cafés",
+    "Strand Marina di Pisa;s,kid;Baden am Tyrrhenischen Meer"] },
+  "Lucca": { c: "Italien", lat: 43.84, lon: 10.50, s: [
+    "Stadtmauer per Velo;sp,kid,n;Rundweg auf der Renaissancemauer",
+    "Piazza dell'Anfiteatro;k,f,b;Ovaler Platz im alten Amphitheater",
+    "Torre Guinigi;k;Turm mit Bäumen auf dem Dach",
+    "Puccini-Museum;k;Geburtshaus des Komponisten",
+    "Garfagnana;n,sp;Berge und Dörfer im Hinterland"] },
+  "San Gimignano": { c: "Italien", lat: 43.47, lon: 11.04, s: [
+    "Geschlechtertürme;k;Mittelalterliche Skyline der Toskana",
+    "Piazza della Cisterna;k,f,b;Brunnenplatz mit Gelato",
+    "Vernaccia-Weinprobe;f;Weisswein aus der Umgebung",
+    "Volterra;k;Etruskische Stadt auf dem Hügel",
+    "Wanderung durch die Weinberge;n,sp;Panoramawege rund um die Türme"] },
+  "Verona": { c: "Italien", lat: 45.44, lon: 10.99, s: [
+    "Arena di Verona;k,a;Römisches Amphitheater mit Opernfestival",
+    "Casa di Giulietta;k;Balkon von Romeo und Julia",
+    "Piazza delle Erbe;f,sh,b;Markt und Aperitivo",
+    "Castel San Pietro;n,b;Blick über Verona",
+    "Gardasee-Ausflug;s,n,kid;Sirmione und Bardolino"] },
+  "Como": { c: "Italien", lat: 45.81, lon: 9.09, s: [
+    "Schifffahrt auf dem Comer See;n,kid;Bellagio, Varenna und Menaggio",
+    "Villa del Balbianello;k,n;Villa mit Gärten über dem See",
+    "Standseilbahn nach Brunate;n,kid,b;Aussicht über den See",
+    "Altstadt & Dom von Como;k,sh;Gassen und Seepromenade",
+    "Wanderung Greenway del Lago;n,sp;Uferweg zwischen Dörfern"] },
+  "Cannes": { c: "Frankreich", lat: 43.55, lon: 7.02, s: [
+    "La Croisette;sh,s,b;Prachtboulevard am Meer",
+    "Le Suquet;k,f;Altstadt mit Aussicht",
+    "Îles de Lérins;n,s,kid;Inseln mit Klöstern und Badebuchten",
+    "Marché Forville;f;Provenzalischer Markt",
+    "Strand Plage du Midi;s,kid;Sandstrand für Familien"] },
+  "Antibes": { c: "Frankreich", lat: 43.58, lon: 7.12, s: [
+    "Picasso-Museum;k;Im Château Grimaldi am Meer",
+    "Altstadt & Marché Provençal;f,sh;Markthalle und Gassen",
+    "Cap d'Antibes Küstenweg;n,sp;Felsenpfad mit Villen",
+    "Juan-les-Pins;s,a;Strände und Nachtleben",
+    "Marineland;kid;Meeres-Erlebnispark"] },
+  "Granada": { c: "Spanien", lat: 37.18, lon: -3.60, s: [
+    "Alhambra & Generalife;k,n;Maurische Palastanlage (früh buchen)",
+    "Albaicín & Mirador San Nicolás;k,b;Sonnenuntergang mit Alhambra-Blick",
+    "Tapas-Tour Granada;f,a,b;Tapas gratis zum Getränk",
+    "Sacromonte & Flamenco;a,k;Flamenco in Höhlen",
+    "Hammam Al Ándalus;w;Arabisches Bad"] },
+  "Málaga": { c: "Spanien", lat: 36.72, lon: -4.42, s: [
+    "Alcazaba & Gibralfaro;k;Maurische Festung mit Aussicht",
+    "Picasso-Museum Málaga;k;In Picassos Geburtsstadt",
+    "Strand La Malagueta;s,kid;Stadtstrand",
+    "Mercado de Atarazanas;f;Markthalle",
+    "Caminito del Rey;n,sp;Spektakulärer Klettersteig-Weg"] },
+  "Córdoba": { c: "Spanien", lat: 37.88, lon: -4.78, s: [
+    "Mezquita-Catedral;k;Moschee-Kathedrale mit Säulenwald",
+    "Judería;k,sh;Altes jüdisches Viertel",
+    "Alcázar de los Reyes Cristianos;k,n;Palast mit Gärten",
+    "Patios von Córdoba;k,n;Blumenhöfe (Mai besonders schön)",
+    "Römische Brücke bei Nacht;k,b;Beleuchtete Brücke"] },
+  "Girona": { c: "Spanien", lat: 41.98, lon: 2.82, s: [
+    "Altstadt & Kathedrale;k;Treppen und Gassen",
+    "Häuser am Onyar;k,b;Bunte Fassaden am Fluss",
+    "Stadtmauer-Rundgang;k,sp;Wehrgang mit Aussicht",
+    "Costa Brava Buchten;s,n;Tossa de Mar und Calella",
+    "Dalí-Museum Figueres;k;Surrealistisches Theater-Museum"] },
+  "Sóller": { c: "Spanien", lat: 39.77, lon: 2.71, island: true, s: [
+    "Holzzug Palma–Sóller;k,kid;Historische Bahn durch die Berge",
+    "Port de Sóller;s,f;Hafenbucht mit Restaurants",
+    "Wanderung nach Deià;n,sp;Küstenweg in der Tramuntana",
+    "Orangengärten;f,n;Saft aus eigener Ernte",
+    "Bootsfahrt nach Sa Calobra;n,s;Spektakuläre Schlucht"] },
+  "Alcúdia": { c: "Spanien", lat: 39.85, lon: 3.12, island: true, s: [
+    "Altstadt mit Stadtmauer;k,sh;Mittelalterliche Mauern und Markt",
+    "Strand Platja d'Alcúdia;s,kid;Langer flacher Sandstrand",
+    "Cap de Formentor;n;Aussichtspunkte und Leuchtturm",
+    "Römische Stadt Pollentia;k;Ausgrabungen",
+    "S'Albufera Naturpark;n,kid;Vogelbeobachtung"] },
+  "Glasgow": { c: "Grossbritannien", lat: 55.86, lon: -4.25, s: [
+    "Kelvingrove Art Gallery;k,kid;Kunst und Naturgeschichte",
+    "Glasgow Cathedral & Necropolis;k;Gotik und viktorianischer Friedhof",
+    "West End & Ashton Lane;a,f,b;Pubs und Restaurants",
+    "Riverside Museum;kid,k;Verkehrsmuseum",
+    "Loch Lomond;n,sp;See und Wanderungen"] },
+  "Inverness": { c: "Grossbritannien", lat: 57.48, lon: -4.22, s: [
+    "Loch Ness & Urquhart Castle;n,k;Burgruine am berühmten See",
+    "Culloden Battlefield;k;Schauplatz der Jakobiten-Schlacht",
+    "Isle of Skye Tagestour;n;Old Man of Storr und Feenpools",
+    "Whisky-Destillerie;f;Speyside-Whisky",
+    "Fluss Ness Spaziergang;n,b;Ness Islands"] },
+  "Bath": { c: "Grossbritannien", lat: 51.38, lon: -2.36, s: [
+    "Roman Baths;k,kid;Römische Thermen",
+    "Royal Crescent;k;Georgianische Architektur",
+    "Thermae Bath Spa;w;Rooftop-Thermalbad",
+    "Bath Abbey;k;Gotische Abtei",
+    "Cotswolds-Tour;n,k;Malerische Dörfer"] },
+  "Oxford": { c: "Grossbritannien", lat: 51.75, lon: -1.26, s: [
+    "Colleges & Bodleian Library;k;Universitätsstadt",
+    "Christ Church;k,kid;Harry-Potter-Drehort",
+    "Punting auf dem Cherwell;n,kid;Stocherkahn fahren",
+    "Covered Market;f,sh;Markthalle",
+    "Ashmolean Museum;k;Kunst und Archäologie"] },
+  "Füssen": { c: "Deutschland", lat: 47.57, lon: 10.70, s: [
+    "Schloss Neuschwanstein;k;Märchenschloss (Tickets früh buchen)",
+    "Schloss Hohenschwangau;k;Kindheitsschloss Ludwigs II.",
+    "Marienbrücke;n,b;Blick auf Neuschwanstein",
+    "Forggensee;n,s,kid;See mit Schifffahrt",
+    "Lechfall;n,kid;Wasserfall am Stadtrand"] },
+  "Garmisch-Partenkirchen": { c: "Deutschland", lat: 47.49, lon: 11.10, s: [
+    "Zugspitze;n;Höchster Berg Deutschlands",
+    "Partnachklamm;n,kid;Spektakuläre Schlucht",
+    "Eibsee;n,s,kid;Türkisblauer Bergsee",
+    "Ludwigstrasse;k,f,b;Bemalte Häuser",
+    "Kloster Ettal;k,f;Barockkloster mit Brauerei"] },
+  "Grindelwald": { c: "Schweiz", lat: 46.62, lon: 8.04, s: [
+    "First Cliff Walk;n,kid;Steg an der Felswand",
+    "Bachalpsee-Wanderung;n,sp;Bergsee mit Spiegelung",
+    "Eiger Express;n;Gondel zum Eigergletscher",
+    "Gletscherschlucht;n,kid;Schlucht mit Netz",
+    "Trottibike-Abfahrt;sp,kid;Von Bort nach Grindelwald"] },
+  "Lauterbrunnen": { c: "Schweiz", lat: 46.59, lon: 7.91, s: [
+    "Staubbachfall;n,kid;Wasserfall im Dorf",
+    "Trümmelbachfälle;n;Gletscherwasserfälle im Berg",
+    "Wengen & Männlichen;n,sp;Panoramawanderung",
+    "Mürren & Schilthorn;n;Piz Gloria mit 360°-Blick",
+    "Talwanderung;n,kid;Flach durchs Tal der Wasserfälle"] },
+  "Saas-Fee": { c: "Schweiz", lat: 46.11, lon: 7.93, s: [
+    "Mittelallalin & Eispavillon;n,kid;Höchste Metro der Welt",
+    "Hängebrücke Gorge Alpine;sp;Klettersteig und Brücke",
+    "Murmeltierweg;n,kid;Murmeltiere füttern",
+    "Dorfspaziergang;k,f,b;Autofreies Gletscherdorf",
+    "Aqua Allalin;w,kid;Hallenbad und Wellness"] },
+  "Engelberg": { c: "Schweiz", lat: 46.82, lon: 8.41, s: [
+    "Titlis & Cliff Walk;n,kid;Gletscher und Hängebrücke",
+    "Kloster Engelberg & Schaukäserei;k,f;Käse aus der Klosterkäserei",
+    "Trübsee-Rundweg;n,kid;Bergsee",
+    "Brunni & Härzlisee;n,kid;Familienberg",
+    "Wellness im Hotel;w;Erholung nach der Tour"] },
+  "Split": { c: "Kroatien", lat: 43.51, lon: 16.44, s: [
+    "Diokletianpalast;k;Römischer Palast als Altstadt",
+    "Riva-Promenade;f,b;Hafenpromenade",
+    "Marjan-Hügel;n,sp;Aussicht und Badebuchten",
+    "Bootstour Blaue Grotte;s,n;Inseln Biševo und Vis",
+    "Krka-Nationalpark;n,kid;Wasserfälle"] },
+  "Hvar": { c: "Kroatien", lat: 43.17, lon: 16.44, island: true, s: [
+    "Festung Fortica;k,b;Aussicht über die Pakleni-Inseln",
+    "Pakleni-Inseln;s,n;Badebuchten per Boot",
+    "Lavendelfelder;n;Duftende Felder im Inselinnern",
+    "Hafen von Hvar;a,f;Bars und Restaurants",
+    "Stari Grad;k;UNESCO-Ebene und Altstadt"] },
+  "Salzburg": { c: "Österreich", lat: 47.80, lon: 13.04, s: [
+    "Festung Hohensalzburg;k,kid;Burg über der Altstadt",
+    "Getreidegasse & Mozarts Geburtshaus;k,sh;Altstadt",
+    "Schloss Mirabell & Garten;n,k;Barockgärten",
+    "Sound-of-Music-Tour;k,kid;Drehorte im Salzkammergut",
+    "Augustiner Bräu;f,a,b;Grosser Biergarten"] },
+  "Innsbruck": { c: "Österreich", lat: 47.27, lon: 11.40, s: [
+    "Goldenes Dachl & Altstadt;k,b;Wahrzeichen",
+    "Nordkettenbahn;n;Vom Zentrum ins Hochgebirge",
+    "Bergisel-Schanze;sp,b;Sprungschanze von Zaha Hadid",
+    "Swarovski Kristallwelten;kid,k;Kunst und Kristalle",
+    "Schloss Ambras;k;Renaissance-Schloss"] },
+  "Hallstatt": { c: "Österreich", lat: 47.56, lon: 13.65, s: [
+    "Hallstätter See;n;Bilderbuch-Seeufer",
+    "Salzwelten Hallstatt;kid,k;Ältestes Salzbergwerk",
+    "Skywalk Welterbeblick;n,b;Aussichtsplattform",
+    "Dachstein Eishöhle;n,kid;Eishöhle und 5fingers",
+    "Bootsfahrt;n,kid;Elektroboot auf dem See"] },
+  "Kyoto": { c: "Japan", lat: 35.01, lon: 135.77, far: true, s: [
+    "Fushimi Inari-Taisha;k,n;Tausende rote Torii",
+    "Kinkaku-ji;k;Goldener Pavillon",
+    "Arashiyama Bambuswald;n;Bambushain und Affenpark",
+    "Gion;k,a,b;Geisha-Viertel am Abend",
+    "Nishiki-Markt;f;Kyotos Küche",
+    "Kiyomizu-dera;k;Holztempel über der Stadt"] },
+  "Osaka": { c: "Japan", lat: 34.69, lon: 135.50, far: true, s: [
+    "Dotonbori;f,a,b;Streetfood und Leuchtreklamen",
+    "Burg Osaka;k,kid;Burg mit Park",
+    "Universal Studios Japan;kid;Freizeitpark",
+    "Tagesausflug Nara;k,kid;Tempel und zahme Rehe",
+    "Kuromon-Markt;f;Meeresfrüchte und Snacks"] },
+  "Santorini": { c: "Griechenland", lat: 36.42, lon: 25.43, island: true, s: [
+    "Oia bei Sonnenuntergang;k,b;Weisse Häuser und blaue Kuppeln",
+    "Kraterwanderung Fira–Oia;n,sp;Wanderweg am Caldera-Rand",
+    "Katamaran-Tour;s,n;Vulkan und heisse Quellen",
+    "Roter Strand;s;Vulkanstrand bei Akrotiri",
+    "Weinprobe Santorini;f;Assyrtiko auf Vulkanboden"] },
   "Paris": { c: "Frankreich", lat: 48.86, lon: 2.35, s: [
     "Eiffelturm;k,kid,b;Wahrzeichen mit Aussichtsplattformen – abends beleuchtet",
     "Louvre;k;Weltberühmtes Kunstmuseum mit Mona Lisa",
@@ -547,42 +757,42 @@ const CITIES = {
 };
 
 // Frei lizenzierte Fotos (Wikimedia Commons)
-const IMAGES = {"Paris": {"file": "img/paris.jpg", "author": "Jorge Royan", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg"}, "Nizza": {"file": "img/nizza.jpg", "author": "Spike", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Nice_from_Castle_Hill_01.jpg"}, "Rom": {"file": "img/rom.jpg", "author": "Diliff", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg"}, "Florenz": {"file": "img/florenz.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Florence_Cathedral_seen_from_Piazzale_Michelangelo_night_dllu.jpg"}, "Venedig": {"file": "img/venedig.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Panorama_of_Canal_Grande_and_Ponte_di_Rialto,_Venice_-_September_2017.jpg"}, "Mailand": {"file": "img/mailand.jpg", "author": "Steffen Schmitz", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Milano,_Duomo_with_Milan_Cathedral_and_Galleria_Vittorio_Emanuele_II,_2016.jpg"}, "Barcelona": {"file": "img/barcelona.jpg", "author": "Alvesgaspar", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg"}, "Madrid": {"file": "img/madrid.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_Mayor_de_Madrid_-_01.jpg"}, "Sevilla": {"file": "img/sevilla.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg"}, "Palma": {"file": "img/palma.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0 de", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Kathedrale_von_Palma_II.jpg"}, "Lissabon": {"file": "img/lissabon.jpg", "author": "Matti Blume", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Alfama,_Lisbon_(DSC03367).jpg"}, "Porto": {"file": "img/porto.jpg", "author": "Jakub Hałun", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Ribeira_from_Cais_de_Gaia,_20250605_1628_9890.jpg"}, "London": {"file": "img/london.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:London,_Tower_Bridge_--_2016_--_4676.jpg"}, "Edinburgh": {"file": "img/edinburgh.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_from_Esplanade_20211019.jpg"}, "Amsterdam": {"file": "img/amsterdam.jpg", "author": "Basile Morin", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_canal_houses_at_blue_hour_in_Damrak_Amsterdam_the_Netherlands.jpg"}, "Berlin": {"file": "img/berlin.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_nachts.jpg"}, "Hamburg": {"file": "img/hamburg.jpg", "author": "Axel Tschentscher", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Elbphilharmonie_Eastside_View_With_Sandtorkai_Quay_Magellan_Terraces_Sandtorpark_2022-06-04_16-32.jpg"}, "Wien": {"file": "img/wien.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Schoenbrunn_Palace_as_seen_from_Neptune_Fountain,_September_2016.jpg"}, "Prag": {"file": "img/prag.jpg", "author": "DXR", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:North_view_of_Charles_Bridge_from_M%C3%A1nes%C5%AFv_most,_Prague_20160808_1.jpg"}, "Budapest": {"file": "img/budapest.jpg", "author": "Godot13", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:HUN-2015-Budapest-Hungarian_Parliament_(Budapest)_2015-02.jpg"}, "Kopenhagen": {"file": "img/kopenhagen.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Kopenhagen_(DK),_Nyhavn_--_2017_--_1711.jpg"}, "Zürich": {"file": "img/zuerich.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_view_Quaibr%C3%BCcke_20200702.jpg"}, "Luzern": {"file": "img/luzern.jpg", "author": "Ikiwaner", "license": "CC BY-SA 3.0", "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/", "source": "https://commons.wikimedia.org/wiki/File:Luzern_Kapellbruecke.jpg"}, "Zermatt": {"file": "img/zermatt.jpg", "author": "Roy Egloff", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg"}, "Genf": {"file": "img/genf.jpg", "author": "John Samuel", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Jet_d%27eau,_Geneva.jpg"}, "Athen": {"file": "img/athen.jpg", "author": "A.Savin", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Athens_50_View_from_Philopappos_-_Acropolis_Hill.jpg"}, "Dubrovnik": {"file": "img/dubrovnik.jpg", "author": "kallerna", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dubrovnik_Old_Town_1.jpg"}, "Istanbul": {"file": "img/istanbul.jpg", "author": "Arild Vågen", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Mars_2013.jpg"}, "Tokio": {"file": "img/tokio.jpg", "author": "David Kernan", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg"}, "Dubai": {"file": "img/dubai.jpg", "author": "Sergei Gussev", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_Night_View_01.jpg"}, "München": {"file": "img/muenchen.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Frauenkirche_and_Neues_Rathaus_Munich_March_2013.JPG"}, "Interlaken": {"file": "img/interlaken.jpg", "author": "Andrew Bossi", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:5506_-_Iseltwald_-_Brienzersee.JPG"}, "New York": {"file": "img/new-york.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg"}};
+const IMAGES = {"Paris": {"file": "img/paris.jpg", "author": "Jorge Royan", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg"}, "Nizza": {"file": "img/nizza.jpg", "author": "Spike", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Nice_from_Castle_Hill_01.jpg"}, "Rom": {"file": "img/rom.jpg", "author": "Diliff", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg"}, "Florenz": {"file": "img/florenz.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Florence_Cathedral_seen_from_Piazzale_Michelangelo_night_dllu.jpg"}, "Venedig": {"file": "img/venedig.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Panorama_of_Canal_Grande_and_Ponte_di_Rialto,_Venice_-_September_2017.jpg"}, "Mailand": {"file": "img/mailand.jpg", "author": "Steffen Schmitz", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Milano,_Duomo_with_Milan_Cathedral_and_Galleria_Vittorio_Emanuele_II,_2016.jpg"}, "Barcelona": {"file": "img/barcelona.jpg", "author": "Alvesgaspar", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg"}, "Madrid": {"file": "img/madrid.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_Mayor_de_Madrid_-_01.jpg"}, "Sevilla": {"file": "img/sevilla.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg"}, "Palma": {"file": "img/palma.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0 de", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Kathedrale_von_Palma_II.jpg"}, "Lissabon": {"file": "img/lissabon.jpg", "author": "Matti Blume", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Alfama,_Lisbon_(DSC03367).jpg"}, "Porto": {"file": "img/porto.jpg", "author": "Jakub Hałun", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Ribeira_from_Cais_de_Gaia,_20250605_1628_9890.jpg"}, "London": {"file": "img/london.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:London,_Tower_Bridge_--_2016_--_4676.jpg"}, "Edinburgh": {"file": "img/edinburgh.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_from_Esplanade_20211019.jpg"}, "Amsterdam": {"file": "img/amsterdam.jpg", "author": "Basile Morin", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_canal_houses_at_blue_hour_in_Damrak_Amsterdam_the_Netherlands.jpg"}, "Berlin": {"file": "img/berlin.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_nachts.jpg"}, "Hamburg": {"file": "img/hamburg.jpg", "author": "Axel Tschentscher", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Elbphilharmonie_Eastside_View_With_Sandtorkai_Quay_Magellan_Terraces_Sandtorpark_2022-06-04_16-32.jpg"}, "Wien": {"file": "img/wien.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Schoenbrunn_Palace_as_seen_from_Neptune_Fountain,_September_2016.jpg"}, "Prag": {"file": "img/prag.jpg", "author": "DXR", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:North_view_of_Charles_Bridge_from_M%C3%A1nes%C5%AFv_most,_Prague_20160808_1.jpg"}, "Budapest": {"file": "img/budapest.jpg", "author": "Godot13", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:HUN-2015-Budapest-Hungarian_Parliament_(Budapest)_2015-02.jpg"}, "Kopenhagen": {"file": "img/kopenhagen.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Kopenhagen_(DK),_Nyhavn_--_2017_--_1711.jpg"}, "Zürich": {"file": "img/zuerich.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_view_Quaibr%C3%BCcke_20200702.jpg"}, "Luzern": {"file": "img/luzern.jpg", "author": "Ikiwaner", "license": "CC BY-SA 3.0", "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/", "source": "https://commons.wikimedia.org/wiki/File:Luzern_Kapellbruecke.jpg"}, "Zermatt": {"file": "img/zermatt.jpg", "author": "Roy Egloff", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg"}, "Genf": {"file": "img/genf.jpg", "author": "John Samuel", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Jet_d%27eau,_Geneva.jpg"}, "Athen": {"file": "img/athen.jpg", "author": "A.Savin", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Athens_50_View_from_Philopappos_-_Acropolis_Hill.jpg"}, "Dubrovnik": {"file": "img/dubrovnik.jpg", "author": "kallerna", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dubrovnik_Old_Town_1.jpg"}, "Istanbul": {"file": "img/istanbul.jpg", "author": "Arild Vågen", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Mars_2013.jpg"}, "Tokio": {"file": "img/tokio.jpg", "author": "David Kernan", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg"}, "Dubai": {"file": "img/dubai.jpg", "author": "Sergei Gussev", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_Night_View_01.jpg"}, "München": {"file": "img/muenchen.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Frauenkirche_and_Neues_Rathaus_Munich_March_2013.JPG"}, "Interlaken": {"file": "img/interlaken.jpg", "author": "Andrew Bossi", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:5506_-_Iseltwald_-_Brienzersee.JPG"}, "New York": {"file": "img/new-york.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg"}, "Siena": {"file": "img/siena.jpg", "author": "Perituss", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Piazza_del_Campo_2014_01.jpg"}, "Pisa": {"file": "img/pisa.jpg", "author": "PaestumPaestum", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Piazza_dei_Miracoli_(Pisa)_2023.jpg"}, "Lucca": {"file": "img/lucca.jpg", "author": "TeKappa", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Piazza_dell%27Anfiteatro_tramonto.jpg"}, "San Gimignano": {"file": "img/san-gimignano.jpg", "author": "Julian Lupyan", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:The_Towers_of_San_Gimignano_at_Sunset_from_the_Rocca_of_Montestaffoli.jpg"}, "Como": {"file": "img/como.jpg", "author": "Diego Delso", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:La_Punta,_Bellagio,_Lago_de_Como,_Italia,_2016-06-25,_DD_11.jpg"}, "Granada": {"file": "img/granada.jpg", "author": "Jebulon", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Patio_de_los_Arrayanes_detail_Alhambra_Granada_Spain.jpg"}, "Córdoba": {"file": "img/cordoba.jpg", "author": "Jose María Ligero Loarte", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Centro_Hist%C3%B3rico,_16.9_--_2023_--_C%C3%B3rdoba,_Espa%C3%B1a.jpg"}, "Girona": {"file": "img/girona.jpg", "author": "kallerna", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Girona_Onyar_4.jpg"}, "Sóller": {"file": "img/soller.jpg", "author": "Kritzolina", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_from_Pla%C3%A7a_de_Santa_Catarina_in_Port_de_S%C3%B3ller_08.jpg"}, "Inverness": {"file": "img/inverness.jpg", "author": "Eusebius", "license": "CC BY 3.0", "licenseUrl": "https://creativecommons.org/licenses/by/3.0", "source": "https://commons.wikimedia.org/wiki/File:The_Loch_Ness_and_Urquhart_castle.jpg"}, "Bath": {"file": "img/bath.jpg", "author": "Photograph by Mike Peel (www.mikepeel.net).", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Royal_Crescent,_Bath_2014_10.jpg"}, "Füssen": {"file": "img/fuessen.jpg", "author": "Wilfredor", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_2024-02.jpg"}, "Garmisch-Partenkirchen": {"file": "img/garmisch-partenkirchen.jpg", "author": "Dirk Vorderstraße", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Zugspitze_und_Eibsee_(10560430735).jpg"}, "Engelberg": {"file": "img/engelberg.jpg", "author": "Natan Flayer", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Engelberg-Titlis_cableway_wallpaper.JPG"}, "Split": {"file": "img/split.jpg", "author": "Bernard Gagnon", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Diocletian%27s_Palace,_Split_01.jpg"}, "Hvar": {"file": "img/hvar.jpg", "author": "Shawabunga", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hvar_Town_-_Franciscan_Monastery.jpg"}, "Salzburg": {"file": "img/salzburg.jpg", "author": "Andreas Stiasny", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Festung_Hohensalzburg_von_Nordost.jpg"}, "Innsbruck": {"file": "img/innsbruck.jpg", "author": "Rikki Mitterer", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Innsbruck-old_town-01ESD.jpg"}, "Hallstatt": {"file": "img/hallstatt.jpg", "author": "C.Stadler/Bwag", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hallstatt_-_Zentrum_.JPG"}, "Kyoto": {"file": "img/kyoto.jpg", "author": "Basile Morin", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Four_ladies_wearing_a_yukata_in_front_of_the_North_Gate_of_Kiyomizu-dera_temple_Kyoto_Japan.jpg"}, "Osaka": {"file": "img/osaka.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_Outer_Moat_and_Osaka_Business_Park,_November_2016.jpg"}, "Santorini": {"file": "img/santorini.jpg", "author": "Giles Laurent", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg"}, "Verona": {"file": "img/verona.jpg", "author": "NorbertNagel", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Ponte_Pietra_over_the_Adige,_Verona_-_2026-09-12_-_01.jpg"}, "Cannes": {"file": "img/cannes.jpg", "author": "Miniwark", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Le_Suquet,_Cannes_P1010895.jpg"}, "Glasgow": {"file": "img/glasgow.jpg", "author": "瑞丽江的河水", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Kelvingrove_Art_Gallery_and_Museum_%26_Glasgow_University_-_aerial_-_2025-04-17.jpg"}, "Oxford": {"file": "img/oxford.jpg", "author": "Tejvan Pettinger", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Oxford_University,_Radcliffe_Camera,_a_Reading_room_of_Bodleian_library.jpg"}, "Antibes": {"file": "img/antibes.jpg", "author": "Abxbay", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Vieille_ville,_Antibes_remparts.jpg"}, "Lauterbrunnen": {"file": "img/lauterbrunnen.jpg", "author": "Noel Reynolds", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Lauterbrunnen_-_Staubbachfall.jpg"}, "Saas-Fee": {"file": "img/saas-fee.jpg", "author": "Daniel Reust", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Saas-Fee_Panorama.jpg"}, "Grindelwald": {"file": "img/grindelwald.jpg", "author": "Andrew Bossi", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:5032-5033b_-_Grindelwald_-_View_from_SYHA_Hostel.JPG"}, "Alcúdia": {"file": "img/alcudia.jpg", "author": "paul foster", "license": "CC BY 3.0", "licenseUrl": "https://creativecommons.org/licenses/by/3.0", "source": "https://commons.wikimedia.org/wiki/File:Alcudia_beach_park_-_panoramio.jpg"}, "Málaga": {"file": "img/malaga.jpg", "author": "Alphacosmos", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:M%C3%A1laga_skyline.jpg"}};
 
 // Länder / Regionen → Städte der Wissensbasis
 const REGIONS = {
-  "Italien": ["Rom", "Florenz", "Venedig", "Mailand"],
-  "Toskana": ["Florenz"],
-  "Lombardei": ["Mailand"],
-  "Venetien": ["Venedig"],
-  "Frankreich": ["Paris", "Nizza"],
-  "Côte d'Azur": ["Nizza"],
-  "Spanien": ["Barcelona", "Madrid", "Sevilla", "Palma"],
-  "Katalonien": ["Barcelona"],
-  "Andalusien": ["Sevilla"],
-  "Mallorca": ["Palma"],
-  "Balearen": ["Palma"],
+  "Italien": ["Rom", "Florenz", "Venedig", "Mailand", "Siena", "Verona", "Como", "Pisa"],
+  "Toskana": ["Florenz", "Siena", "Lucca", "San Gimignano", "Pisa"],
+  "Lombardei": ["Mailand", "Como"],
+  "Venetien": ["Venedig", "Verona"],
+  "Frankreich": ["Paris", "Nizza", "Cannes"],
+  "Côte d'Azur": ["Nizza", "Cannes", "Antibes"],
+  "Spanien": ["Barcelona", "Madrid", "Sevilla", "Granada", "Palma", "Málaga"],
+  "Katalonien": ["Barcelona", "Girona"],
+  "Andalusien": ["Sevilla", "Granada", "Córdoba", "Málaga"],
+  "Mallorca": ["Palma", "Sóller", "Alcúdia"],
+  "Balearen": ["Palma", "Sóller", "Alcúdia"],
   "Portugal": ["Lissabon", "Porto"],
-  "Grossbritannien": ["London", "Edinburgh"],
-  "England": ["London"],
-  "Schottland": ["Edinburgh"],
+  "Grossbritannien": ["London", "Edinburgh", "Bath", "Inverness"],
+  "England": ["London", "Bath", "Oxford"],
+  "Schottland": ["Edinburgh", "Inverness", "Glasgow"],
   "Niederlande": ["Amsterdam"],
-  "Deutschland": ["Berlin", "München", "Hamburg"],
-  "Bayern": ["München"],
-  "Österreich": ["Wien"],
+  "Deutschland": ["Berlin", "München", "Hamburg", "Füssen"],
+  "Bayern": ["München", "Füssen", "Garmisch-Partenkirchen"],
+  "Österreich": ["Wien", "Salzburg", "Innsbruck", "Hallstatt"],
   "Tschechien": ["Prag"],
   "Ungarn": ["Budapest"],
   "Dänemark": ["Kopenhagen"],
-  "Schweiz": ["Zürich", "Luzern", "Interlaken", "Zermatt", "Genf"],
-  "Zentralschweiz": ["Luzern"],
-  "Berner Oberland": ["Interlaken"],
-  "Wallis": ["Zermatt"],
-  "Griechenland": ["Athen"],
-  "Kroatien": ["Dubrovnik"],
-  "Dalmatien": ["Dubrovnik"],
+  "Schweiz": ["Zürich", "Luzern", "Interlaken", "Zermatt", "Genf", "Grindelwald", "Engelberg"],
+  "Zentralschweiz": ["Luzern", "Engelberg"],
+  "Berner Oberland": ["Interlaken", "Grindelwald", "Lauterbrunnen"],
+  "Wallis": ["Zermatt", "Saas-Fee"],
+  "Griechenland": ["Athen", "Santorini"],
+  "Kroatien": ["Dubrovnik", "Split", "Hvar"],
+  "Dalmatien": ["Dubrovnik", "Split", "Hvar"],
   "Türkei": ["Istanbul"],
   "USA": ["New York"],
-  "Japan": ["Tokio"],
+  "Japan": ["Tokio", "Kyoto", "Osaka"],
   "VAE": ["Dubai"],
 };
 const COUNTRIES = new Set(["Italien","Frankreich","Spanien","Portugal","Grossbritannien","Niederlande","Deutschland","Österreich","Tschechien","Ungarn","Dänemark","Schweiz","Griechenland","Kroatien","Türkei","USA","Japan","VAE"]);
@@ -809,7 +1019,8 @@ function buildStops(s) {
 
   const picks = groups.map(g => [g.cities[0]]);
   if (s.dest.form === 'rundreise') {
-    let cap = Math.floor(nights / 2) - picks.length, added = true;
+    const fixedCount = Object.keys(s.overrides.nights).length;
+    let cap = (fixedCount ? fixedCount : Math.floor(nights / 2)) - picks.length, added = true;
     while (cap > 0 && added) {
       added = false;
       groups.forEach((g, gi) => {

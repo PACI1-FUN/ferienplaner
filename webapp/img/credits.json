@@ -262,5 +262,261 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "source": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg"
+ },
+ "Siena": {
+  "file": "img/siena.jpg",
+  "title": "File:Piazza del Campo 2014 01.jpg",
+  "author": "Perituss",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:Piazza_del_Campo_2014_01.jpg"
+ },
+ "Pisa": {
+  "file": "img/pisa.jpg",
+  "title": "File:Piazza dei Miracoli (Pisa) 2023.jpg",
+  "author": "PaestumPaestum",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Piazza_dei_Miracoli_(Pisa)_2023.jpg"
+ },
+ "Lucca": {
+  "file": "img/lucca.jpg",
+  "title": "File:Piazza dell'Anfiteatro tramonto.jpg",
+  "author": "TeKappa",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Piazza_dell%27Anfiteatro_tramonto.jpg"
+ },
+ "San Gimignano": {
+  "file": "img/san-gimignano.jpg",
+  "title": "File:The Towers of San Gimignano at Sunset from the Rocca of Montestaffoli.jpg",
+  "author": "Julian Lupyan",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Towers_of_San_Gimignano_at_Sunset_from_the_Rocca_of_Montestaffoli.jpg"
+ },
+ "Como": {
+  "file": "img/como.jpg",
+  "title": "File:La Punta, Bellagio, Lago de Como, Italia, 2016-06-25, DD 11.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:La_Punta,_Bellagio,_Lago_de_Como,_Italia,_2016-06-25,_DD_11.jpg"
+ },
+ "Granada": {
+  "file": "img/granada.jpg",
+  "title": "File:Patio de los Arrayanes detail Alhambra Granada Spain.jpg",
+  "author": "Jebulon",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:Patio_de_los_Arrayanes_detail_Alhambra_Granada_Spain.jpg"
+ },
+ "Córdoba": {
+  "file": "img/cordoba.jpg",
+  "title": "File:Centro Histórico, 16.9 -- 2023 -- Córdoba, España.jpg",
+  "author": "Jose María Ligero Loarte",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Centro_Hist%C3%B3rico,_16.9_--_2023_--_C%C3%B3rdoba,_Espa%C3%B1a.jpg"
+ },
+ "Girona": {
+  "file": "img/girona.jpg",
+  "title": "File:Girona Onyar 4.jpg",
+  "author": "kallerna",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Girona_Onyar_4.jpg"
+ },
+ "Sóller": {
+  "file": "img/soller.jpg",
+  "title": "File:View from Plaça de Santa Catarina in Port de Sóller 08.jpg",
+  "author": "Kritzolina",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:View_from_Pla%C3%A7a_de_Santa_Catarina_in_Port_de_S%C3%B3ller_08.jpg"
+ },
+ "Inverness": {
+  "file": "img/inverness.jpg",
+  "title": "File:The Loch Ness and Urquhart castle.jpg",
+  "author": "Eusebius",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Loch_Ness_and_Urquhart_castle.jpg"
+ },
+ "Bath": {
+  "file": "img/bath.jpg",
+  "title": "File:Royal Crescent, Bath 2014 10.jpg",
+  "author": "Photograph by Mike Peel (www.mikepeel.net).",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Royal_Crescent,_Bath_2014_10.jpg"
+ },
+ "Füssen": {
+  "file": "img/fuessen.jpg",
+  "title": "File:Neuschwanstein Castle 2024-02.jpg",
+  "author": "Wilfredor",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_2024-02.jpg"
+ },
+ "Garmisch-Partenkirchen": {
+  "file": "img/garmisch-partenkirchen.jpg",
+  "title": "File:Zugspitze und Eibsee (10560430735).jpg",
+  "author": "Dirk Vorderstraße",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Zugspitze_und_Eibsee_(10560430735).jpg"
+ },
+ "Engelberg": {
+  "file": "img/engelberg.jpg",
+  "title": "File:Engelberg-Titlis cableway wallpaper.JPG",
+  "author": "Natan Flayer",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Engelberg-Titlis_cableway_wallpaper.JPG"
+ },
+ "Split": {
+  "file": "img/split.jpg",
+  "title": "File:View of Diocletian's Palace, Split 01.jpg",
+  "author": "Bernard Gagnon",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:View_of_Diocletian%27s_Palace,_Split_01.jpg"
+ },
+ "Hvar": {
+  "file": "img/hvar.jpg",
+  "title": "File:Hvar Town - Franciscan Monastery.jpg",
+  "author": "Shawabunga",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Hvar_Town_-_Franciscan_Monastery.jpg"
+ },
+ "Salzburg": {
+  "file": "img/salzburg.jpg",
+  "title": "File:Festung Hohensalzburg von Nordost.jpg",
+  "author": "Andreas Stiasny",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Festung_Hohensalzburg_von_Nordost.jpg"
+ },
+ "Innsbruck": {
+  "file": "img/innsbruck.jpg",
+  "title": "File:Innsbruck-old town-01ESD.jpg",
+  "author": "Rikki Mitterer",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Innsbruck-old_town-01ESD.jpg"
+ },
+ "Hallstatt": {
+  "file": "img/hallstatt.jpg",
+  "title": "File:Hallstatt - Zentrum .JPG",
+  "author": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Hallstatt_-_Zentrum_.JPG"
+ },
+ "Kyoto": {
+  "file": "img/kyoto.jpg",
+  "title": "File:Four ladies wearing a yukata in front of the North Gate of Kiyomizu-dera temple Kyoto Japan.jpg",
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Four_ladies_wearing_a_yukata_in_front_of_the_North_Gate_of_Kiyomizu-dera_temple_Kyoto_Japan.jpg"
+ },
+ "Osaka": {
+  "file": "img/osaka.jpg",
+  "title": "File:Osaka Castle Outer Moat and Osaka Business Park, November 2016.jpg",
+  "author": "Martin Falbisoner",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_Outer_Moat_and_Osaka_Business_Park,_November_2016.jpg"
+ },
+ "Santorini": {
+  "file": "img/santorini.jpg",
+  "title": "File:1000 Three domes of Oia in Santorini Photo by Giles Laurent.jpg",
+  "author": "Giles Laurent",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg"
+ },
+ "Verona": {
+  "file": "img/verona.jpg",
+  "title": "File:Ponte Pietra over the Adige, Verona - 2026-09-12 - 01.jpg",
+  "author": "NorbertNagel",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Ponte_Pietra_over_the_Adige,_Verona_-_2026-09-12_-_01.jpg"
+ },
+ "Cannes": {
+  "file": "img/cannes.jpg",
+  "title": "File:Le Suquet, Cannes P1010895.jpg",
+  "author": "Miniwark",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Le_Suquet,_Cannes_P1010895.jpg"
+ },
+ "Glasgow": {
+  "file": "img/glasgow.jpg",
+  "title": "File:Kelvingrove Art Gallery and Museum & Glasgow University - aerial - 2025-04-17.jpg",
+  "author": "瑞丽江的河水",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Kelvingrove_Art_Gallery_and_Museum_%26_Glasgow_University_-_aerial_-_2025-04-17.jpg"
+ },
+ "Oxford": {
+  "file": "img/oxford.jpg",
+  "title": "File:Oxford University, Radcliffe Camera, a Reading room of Bodleian library.jpg",
+  "author": "Tejvan Pettinger",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Oxford_University,_Radcliffe_Camera,_a_Reading_room_of_Bodleian_library.jpg"
+ },
+ "Antibes": {
+  "file": "img/antibes.jpg",
+  "title": "File:Vieille ville, Antibes remparts.jpg",
+  "author": "Abxbay",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Vieille_ville,_Antibes_remparts.jpg"
+ },
+ "Lauterbrunnen": {
+  "file": "img/lauterbrunnen.jpg",
+  "title": "File:Lauterbrunnen - Staubbachfall.jpg",
+  "author": "Noel Reynolds",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lauterbrunnen_-_Staubbachfall.jpg"
+ },
+ "Saas-Fee": {
+  "file": "img/saas-fee.jpg",
+  "title": "File:Saas-Fee Panorama.jpg",
+  "author": "Daniel Reust",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Saas-Fee_Panorama.jpg"
+ },
+ "Grindelwald": {
+  "file": "img/grindelwald.jpg",
+  "title": "File:5032-5033b - Grindelwald - View from SYHA Hostel.JPG",
+  "author": "Andrew Bossi",
+  "license": "CC BY-SA 2.5",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:5032-5033b_-_Grindelwald_-_View_from_SYHA_Hostel.JPG"
+ },
+ "Alcúdia": {
+  "file": "img/alcudia.jpg",
+  "title": "File:Alcudia beach park - panoramio.jpg",
+  "author": "paul foster",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Alcudia_beach_park_-_panoramio.jpg"
+ },
+ "Málaga": {
+  "file": "img/malaga.jpg",
+  "title": "File:Málaga skyline.jpg",
+  "author": "Alphacosmos",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:M%C3%A1laga_skyline.jpg"
  }
 }

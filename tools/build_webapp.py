@@ -40,6 +40,11 @@ def main():
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ferienplaner">
 <meta name="description" content="Ferien planen: Ziel, Reiseart, Anreise und Wünsche – mit Tagesplan und Links zu Booking.com, GetYourGuide, Uber und mehr.">
+<style>
+/* Installierte App: Inhalt unter Statusleiste/Notch freihalten, Band dahinter einfärben */
+:root {{ padding-top: env(safe-area-inset-top, 0px); }}
+body::before {{ content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: {THEME}; z-index: 30; }}
+</style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 '''

@@ -3,7 +3,7 @@
 Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos (`img/`).
 
 - **Web-App (online, installierbar):** https://paci1-fun.github.io/ferienplaner/ – wird bei jedem Push auf `main` automatisch aktualisiert
-- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 6)
+- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 7)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
 ## Funktionen (Stand 27.11.2026)
@@ -27,7 +27,7 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 
 ## Aufbau
 
-- `index.html` – Styles, Wissensbasis (33 Städte, Regionen, Abreiseorte, `IMAGES`) und App-Logik
+- `index.html` – Styles, Wissensbasis (65 Orte, Regionen, Abreiseorte, `IMAGES`) und App-Logik
 - `img/*.jpg` – Fotos von Wikimedia Commons, nur freie Lizenzen (CC BY, CC BY-SA, CC0)
 - `img/credits.json` – Urheber, Lizenz und Quelle je Foto (werden in der App angezeigt)
 
