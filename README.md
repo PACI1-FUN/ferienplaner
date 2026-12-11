@@ -3,7 +3,7 @@
 Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos (`img/`).
 
 - **Web-App (online, installierbar):** https://paci1-fun.github.io/ferienplaner/ – wird bei jedem Push auf `main` automatisch aktualisiert
-- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 7)
+- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 8)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
 ## Funktionen (Stand 11.12.2026)
@@ -54,5 +54,7 @@ python3 tools/build_webapp.py
 Lokal testen: `cd webapp && python3 -m http.server 8765`, dann http://localhost:8765 öffnen.
 
 ## Neu veröffentlichen
+
+Claude-Version: `python3 tools/build_artifact.py` erzeugt `build/artifact.html` (vollständiges HTML-Dokument), das als `index.html` des Artifacts veröffentlicht wird. Fotos liegen dort schon und werden nur bei Änderungen neu hochgeladen.
 
 Im Claude-Chat das Artifact mit `index.html` und allen `img/*.jpg` als Dateien unter derselben URL aktualisieren.
