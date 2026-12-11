@@ -236,6 +236,14 @@ button.small, a.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; 
 .item .title, .item .desc, .dest-item .resolved { overflow-wrap: anywhere; }
 select, input, textarea, img { max-width: 100%; }
 
+/* Verbindungen & Hotels */
+.leg { border: 1px solid var(--border); border-radius: 18px; margin-top: 12px; overflow: hidden; }
+.leg-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.hotel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.hotel-list li { min-width: 0; }
+.hotel-list .sugg { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.hotel-list .sugg a { font-weight: 600; text-decoration: none; }
+
 /* Vorbild-Stil */
 .btn-ic { display: inline-grid; width: 18px; height: 18px; }
 .btn-ic svg { width: 18px; height: 18px; }
@@ -844,6 +852,26 @@ const TAG_LABEL = Object.fromEntries(INTERESTS.map(i => [i[0], i[1]]).concat([['
 const PACES = [['entspannt', 'Entspannt', '2 Programmpunkte/Tag'], ['ausgewogen', 'Ausgewogen', '3 Programmpunkte/Tag'], ['intensiv', 'Intensiv', '4 Programmpunkte/Tag']];
 const BUDGETS = [['guenstig', 'Günstig'], ['mittel', 'Mittel'], ['gehoben', 'Gehoben']];
 const STAYS = [['hotel', 'Hotel', '🏨'], ['apartment', 'Ferienwohnung', '🏠'], ['boutique', 'Boutique-Hotel', '✨'], ['resort', 'Resort / Wellness', '🌺'], ['hostel', 'Hostel / Einfach', '🛏️']];
+const AVOID = [
+  ['museen', 'Museen & Galerien', /muse(um|o|e|en|u)|galleri|gallery|galerie|uffizien|louvre|prado|accademia|belvedere|ashmolean|kelvingrove/],
+  ['kirchen', 'Kirchen & Tempel', /kirche|\bdom\b|kathedrale|cathedral|catedral|basilika|basilica|petersdom|sagrada|munster|moschee|mezquita|tempel|temple|schrein|kloster|abbey|abtei|sacre|hagia|senso-ji|kiyomizu|kinkaku/],
+  ['parks', 'Freizeitparks', /disney|freizeitpark|vergnugungspark|universal studios|tivoli|prater|marineland|teamlab|miniatur wunderland|zoo/],
+  ['shopping', 'Shopping', 'sh'],
+  ['nachtleben', 'Nachtleben & Bars', 'a'],
+  ['wandern', 'Wanderungen', /wanderung|wanderweg|seenweg|trail|klettersteig|caminito|rundweg|kuestenweg|kustenweg/],
+  ['boot', 'Bootstouren', /boot|schiff|grachten|gondel|katamaran|kajak|dhau|cruise|bosporus|moldau|hafenrundfahrt|bootsfahrt/],
+  ['ausfluege', 'Tagesausflüge', /tagesausflug|tagestour|ganztag/],
+];
+function avoidKeywords(s) { return String(s.prefs.avoidText || '').split(/[,;\n]/).map(x => norm(x)).filter(x => x.length >= 3); }
+function isAvoided(sg, s = state) {
+  const text = norm(`${sg.name} ${sg.desc || ''}`);
+  if ((s.excludedSights || []).some(x => norm(x) === norm(sg.name))) return true;
+  for (const [key, , rule] of AVOID) {
+    if (!(s.prefs.avoid || []).includes(key)) continue;
+    if (typeof rule === 'string' ? (sg.tags || []).includes(rule) && (sg.tags || []).length <= 2 : rule.test(text)) return true;
+  }
+  return avoidKeywords(s).some(k => text.includes(k));
+}
 const SPECIAL = [['barrierefrei', 'Barrierefrei'], ['vegetarisch', 'Vegetarisch / Vegan'], ['haustier', 'Mit Haustier'], ['kinderwagen', 'Mit Kinderwagen']];
 
 const ALIASES = {
@@ -928,9 +956,10 @@ function defaultState() {
     trip: { purpose: ['privat'], groups: ['paar'], adults: 2, children: 0, childAges: '', workDays: 2, workPlace: '' },
     when: { start: '', nights: 7, flexible: false },
     travel: { from: '', mode: '', toAirport: '', airport: '' },
-    prefs: { styles: [], interests: ['k', 'f'], pace: 'ausgewogen', budget: 'mittel', stay: ['hotel'], local: ['oev'], special: [], currency: 'CHF', notes: '' },
+    prefs: { avoid: [], avoidText: '', styles: [], interests: ['k', 'f'], pace: 'ausgewogen', budget: 'mittel', stay: ['hotel'], local: ['oev'], special: [], currency: 'CHF', notes: '' },
     overrides: { nights: {}, excluded: [] },
     seed: 0,
+    excludedSights: [],
     ai: null,
     scope: ['logistik', 'programm'],
     view: 'all',
@@ -941,6 +970,8 @@ function defaultState() {
 }
 let state;
 try { state = Object.assign(defaultState(), JSON.parse(localStorage.getItem(LS_KEY) || 'null') || {}); } catch { state = defaultState(); }
+state.prefs = Object.assign(defaultState().prefs, state.prefs || {});
+state.excludedSights = state.excludedSights || [];
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ } }
 function invalidate() { state.plan = null; if (state.overrides) state.overrides.nights = {}; }
 
@@ -983,7 +1014,7 @@ function rankSights(city, unknown, s, rand, aiStop) {
     if (hasDog(s) && sg.tags.includes('n')) sc += 1.5;
     if (unknown && sg.tags.includes('s') && !ints.includes('s')) sc -= 3;
     return { ...sg, score: sc };
-  }).sort((a, b) => b.score - a.score);
+  }).filter(sg => !isAvoided(sg, s)).sort((a, b) => b.score - a.score);
 }
 function cityScore(city, s) {
   const ints = effectiveInterests(s);
@@ -1230,6 +1261,10 @@ const L = {
     const ages = childAges(s);
     return `https://www.booking.com/searchresults.html?ss=${enc(city)}${ci ? `&checkin=${ci}&checkout=${co}` : ''}&group_adults=${s.trip.adults}&group_children=${s.trip.children}${ages.map(a => `&age=${a}`).join('')}&no_rooms=${rooms(s)}${hasDog(s) ? '&nflt=hotelfacility%3D4' : ''}`;
   },
+  bookingF(s, city, ci, co, filters = [], order = '') {
+    const f = [...filters, ...(hasDog(s) ? ['hotelfacility=4'] : [])];
+    return L.booking({ ...s, trip: s.trip, prefs: s.prefs, _nodog: true }, city, ci, co).replace(/&nflt=[^&]*/, '') + (f.length ? `&nflt=${enc(f.join(';'))}` : '') + (order ? `&order=${order}` : '');
+  },
   hotels(s, city, ci, co) {
     const ages = childAges(s);
     return `https://www.hotels.com/Hotel-Search?destination=${enc(city)}${ci ? `&startDate=${ci}&endDate=${co}` : ''}&adults=${s.trip.adults}${ages.length ? `&children=${ages.map(a => '1_' + a).join(',')}` : ''}`;
@@ -1257,6 +1292,111 @@ function travelLinks(it, date) {
     out.push(a('https://www.directferries.ch/', 'Direct Ferries'), a(L.dir(from, to, 'driving'), 'Route'));
   }
   return out;
+}
+
+/* ---------- Verbindungen ---------- */
+const AIRPORTS = {
+  'Zürich': ['ZRH', 'BSL'], 'Basel': ['BSL', 'ZRH'], 'Bern': ['ZRH', 'GVA'], 'Genf': ['GVA'], 'Luzern': ['ZRH'], 'St. Gallen': ['ZRH'],
+  'Lugano': ['MXP', 'ZRH'], 'Lausanne': ['GVA'], 'Winterthur': ['ZRH'], 'Chur': ['ZRH'], 'Interlaken': ['ZRH', 'GVA'], 'Zermatt': ['GVA', 'ZRH'],
+  'Grindelwald': ['ZRH'], 'Lauterbrunnen': ['ZRH'], 'Saas-Fee': ['GVA'], 'Engelberg': ['ZRH'],
+  'München': ['MUC'], 'Berlin': ['BER'], 'Hamburg': ['HAM'], 'Frankfurt': ['FRA'], 'Köln': ['CGN', 'DUS'], 'Stuttgart': ['STR'], 'Düsseldorf': ['DUS'],
+  'Leipzig': ['LEJ'], 'Nürnberg': ['NUE'], 'Freiburg': ['BSL'], 'Hannover': ['HAJ'], 'Füssen': ['MUC', 'FMM'], 'Garmisch-Partenkirchen': ['MUC', 'INN'],
+  'Wien': ['VIE'], 'Salzburg': ['SZG', 'MUC'], 'Innsbruck': ['INN', 'MUC'], 'Graz': ['GRZ'], 'Linz': ['LNZ', 'VIE'], 'Hallstatt': ['SZG'],
+  'Paris': ['CDG', 'ORY'], 'Nizza': ['NCE'], 'Cannes': ['NCE'], 'Antibes': ['NCE'],
+  'Rom': ['FCO'], 'Florenz': ['FLR', 'PSA'], 'Siena': ['FLR', 'PSA'], 'Pisa': ['PSA'], 'Lucca': ['PSA'], 'San Gimignano': ['FLR', 'PSA'],
+  'Venedig': ['VCE', 'TSF'], 'Verona': ['VRN'], 'Mailand': ['MXP', 'LIN'], 'Como': ['MXP'],
+  'Barcelona': ['BCN'], 'Girona': ['GRO', 'BCN'], 'Madrid': ['MAD'], 'Sevilla': ['SVQ'], 'Granada': ['GRX', 'AGP'], 'Málaga': ['AGP'], 'Córdoba': ['SVQ', 'AGP'],
+  'Palma': ['PMI'], 'Sóller': ['PMI'], 'Alcúdia': ['PMI'], 'Lissabon': ['LIS'], 'Porto': ['OPO'],
+  'London': ['LHR', 'LGW'], 'Oxford': ['LHR'], 'Bath': ['BRS'], 'Edinburgh': ['EDI'], 'Glasgow': ['GLA'], 'Inverness': ['INV'],
+  'Amsterdam': ['AMS'], 'Prag': ['PRG'], 'Budapest': ['BUD'], 'Kopenhagen': ['CPH'], 'Athen': ['ATH'], 'Santorini': ['JTR'],
+  'Dubrovnik': ['DBV'], 'Split': ['SPU'], 'Hvar': ['SPU'], 'Istanbul': ['IST'], 'New York': ['JFK', 'EWR'],
+  'Tokio': ['HND', 'NRT'], 'Kyoto': ['KIX'], 'Osaka': ['KIX'], 'Dubai': ['DXB'],
+};
+const yymmdd = d => d ? iso(d).slice(2).replace(/-/g, '') : '';
+const money = (s, a, b) => `${s.prefs.currency} ${Math.round(a / 10) * 10}–${Math.round(b / 10) * 10}`;
+function hhmm(h) { const hh = Math.floor(h), mm = Math.round((h - hh) * 60 / 15) * 15; return hh ? `${hh} h${mm ? ' ' + mm + ' min' : ''}` : `${mm || 15} min`; }
+
+function legOptions(s, leg) {
+  const A = coordsOf(leg.from), B = coordsOf(leg.to);
+  const d = A && B ? dist(A, B) : null;
+  const cf = CITIES[canonical(leg.from)] || {}, ct = CITIES[canonical(leg.to)] || {};
+  const far = cf.far || ct.far, island = cf.island || ct.island;
+  const p = persons(s), date = leg.date, dISO = iso(date);
+  const swiss = SWISS.has(leg.from) || SWISS.has(leg.to);
+  const opts = [];
+  if (d == null || d >= 250 || far || island) {
+    const fa = AIRPORTS[leg.from] || [], ta = AIRPORTS[leg.to] || [];
+    const pairs = fa.length && ta.length ? fa.slice(0, 2).flatMap(x => ta.slice(0, 2).map(y => [x, y])).filter(([x, y]) => x !== y).slice(0, 3) : [];
+    const flightH = d ? 0.6 + d / 800 : null;
+    if (pairs.length) {
+      pairs.forEach(([x, y]) => opts.push({ mode: 'flug', title: `Flug ${x} → ${y}`, sub: `${leg.from} → ${leg.to}${flightH ? ` · Flugzeit ca. ${hhmm(flightH)}` : ''}`,
+        price: d ? (far ? money(s, 600, 1500) : d > 1500 ? money(s, 150, 450) : money(s, 60, 250)) + ' p. P.' : '',
+        links: [a(`https://www.google.com/travel/flights?q=${enc(`Flights from ${x} to ${y}${dISO ? ' on ' + dISO : ''}`)}`, 'Google Flights'),
+          a(`https://www.skyscanner.ch/transport/flights/${x.toLowerCase()}/${y.toLowerCase()}/${yymmdd(date)}${date ? '/' : ''}?adults=${s.trip.adults}&children=${s.trip.children}`, 'Skyscanner'),
+          a(`https://www.kayak.ch/flights/${x}-${y}${dISO ? '/' + dISO : ''}/${s.trip.adults}adults`, 'Kayak')] }));
+    } else {
+      opts.push({ mode: 'flug', title: 'Flug', sub: `${leg.from} → ${leg.to}${flightH ? ` · Flugzeit ca. ${hhmm(flightH)}` : ''}`, price: '',
+        links: [a(L.flights(leg.from, leg.to, dISO), 'Google Flights'), a('https://www.skyscanner.ch/', 'Skyscanner')] });
+    }
+  }
+  if (!far && d != null && d <= 2000 && !(island && d > 60)) {
+    const trainH = 0.3 + d * 1.25 / 110;
+    opts.push({ mode: 'bahn', title: 'Bahn', sub: `${leg.from} → ${leg.to} · ca. ${hhmm(trainH)}${d > 350 ? ' · meist mit Umsteigen' : ''}`,
+      price: money(s, 15 + d * 0.1, 30 + d * 0.3) + ' p. P.',
+      links: [...(swiss ? [a('https://www.sbb.ch/de', 'SBB')] : []), a('https://www.bahn.de', 'DB'), a('https://www.thetrainline.com/de', 'Trainline'), a(L.dir(leg.from, leg.to, 'transit'), 'Route')] });
+    if (d >= 600 && d <= 1600) opts.push({ mode: 'bahn', title: 'Nachtzug', sub: `${leg.from} → ${leg.to} · über Nacht, spart eine Hotelnacht`, price: money(s, 60, 250) + ' p. P.',
+      links: [a('https://www.nightjet.com/', 'ÖBB Nightjet'), a('https://www.thetrainline.com/de', 'Trainline')] });
+  }
+  if (!far && !island && d != null && d <= 1500) {
+    opts.push({ mode: 'bus', title: 'Fernbus', sub: `${leg.from} → ${leg.to} · ca. ${hhmm(d * 1.25 / 65)}`, price: money(s, 10 + d * 0.04, 20 + d * 0.1) + ' p. P.',
+      links: [a('https://www.flixbus.ch/', 'FlixBus'), a(L.dir(leg.from, leg.to, 'transit'), 'Route')] });
+  }
+  if (!far && d != null && d <= 1500) {
+    opts.push({ mode: island ? 'faehre' : 'auto', title: island ? 'Auto + Fähre' : 'Auto', sub: `${leg.from} → ${leg.to} · ca. ${hhmm(d * 1.25 / 85)} Fahrzeit${island ? ' plus Fähre' : ''}`,
+      price: money(s, d * 1.25 * 0.15, d * 1.25 * 0.25) + ' Benzin & Maut',
+      links: [a(L.dir(leg.from, leg.to, 'driving'), 'Route'), a('https://www.rentalcars.com/', 'Rentalcars'), ...(island ? [a('https://www.directferries.ch/', 'Direct Ferries')] : [])] });
+  }
+  return opts;
+}
+
+function connectionsHTML(s, plan, sd) {
+  const origin = s.travel.from ? originName(s.travel.from) : '';
+  const legs = [];
+  plan.stops.forEach((st, i) => {
+    const from = i === 0 ? origin : plan.stops[i - 1].city;
+    if (from) legs.push({ kind: i === 0 ? 'Anreise' : 'Weiterreise', from, to: st.city, date: sd ? addDays(sd, st.firstDay) : null });
+  });
+  const last = plan.stops[plan.stops.length - 1];
+  if (origin && last) legs.push({ kind: 'Rückreise', from: last.city, to: origin, date: sd ? addDays(sd, last.firstDay + last.nights) : null });
+  if (!legs.length) return '<p class="hint">Gib in Schritt 3 deinen Abreiseort an, dann erscheinen hier Flüge, Bahn- und Busverbindungen.</p>';
+  return legs.map(leg => {
+    const opts = legOptions(s, leg);
+    const chosen = leg.kind !== 'Weiterreise' ? s.travel.mode : null;
+    return `<div class="leg"><div class="leg-head"><b>${leg.kind}: ${esc(leg.from)} → ${esc(leg.to)}</b><span class="hint">${leg.date ? fmtDate(leg.date) : 'Datum offen'}</span></div>
+      <div class="items">${opts.map(o => `<div class="item travel"><div class="ico">${iconFor(MODES[o.mode][1])}</div><div>
+        <div class="title">${esc(o.title)}${chosen === o.mode ? ' <span class="badge">deine Wahl</span>' : ''}</div>
+        <div class="desc">${esc(o.sub)}${o.price ? ` · ca. ${esc(o.price)}` : ''}</div>
+        ${o.links.filter(Boolean).length ? `<div class="links">${o.links.join('')}</div>` : ''}</div><div class="acts"></div></div>`).join('') || '<p class="hint">Keine Verbindung berechenbar – nutze die Plattformen unten.</p>'}</div></div>`;
+  }).join('');
+}
+
+function hotelSuggestions(s, st, ci, co) {
+  const b = s.prefs.budget;
+  const rows = [
+    ['Am besten bewertet', 'Gästebewertung 8+', L.bookingF(s, st.city, ci, co, ['review_score=80'], 'review_score_and_price')],
+    ['Preiswert', 'günstigste Angebote zuerst', L.bookingF(s, st.city, ci, co, [], 'price')],
+    b === 'gehoben' ? ['Gehobene Hotels', '4 und 5 Sterne', L.bookingF(s, st.city, ci, co, ['class=4', 'class=5'], 'review_score_and_price')]
+      : b === 'guenstig' ? ['Hostels & Pensionen', 'einfach und günstig', L.bookingF(s, st.city, ci, co, ['ht_id=203', 'ht_id=216'], 'price')]
+      : ['Gute Mittelklasse', '3 und 4 Sterne', L.bookingF(s, st.city, ci, co, ['class=3', 'class=4'], 'review_score_and_price')],
+    (s.prefs.stay.includes('apartment') || isFamily(s)) ? ['Ferienwohnungen', 'mit Küche, viel Platz', L.bookingF(s, st.city, ci, co, ['ht_id=201'], 'review_score_and_price')]
+      : ['Kostenlos stornierbar', 'flexibel buchen', L.bookingF(s, st.city, ci, co, ['fc=2'], 'review_score_and_price')],
+  ];
+  const aiStop = useAI(s) ? s.ai.stops.find(x => x.city === st.city) : null;
+  const named = (aiStop?.hotels || []).map(h => `<li><b>${esc(h.name)}</b>${h.price ? ` <span class="badge">${esc(h.price)}</span>` : ''}<div class="hint">${esc([h.area, h.why].filter(Boolean).join(' · '))}</div>
+    <div class="links">${a(L.booking(s, `${h.name} ${st.city}`, ci, co), 'Booking.com', 'btn small')}${a(L.maps(`${h.name} ${st.city}`), 'Karte', 'btn small')}</div></li>`).join('');
+  const filt = rows.map(([t, sub, href]) => { const l = a(href, `${esc(t)} ↗`); return l ? `<li class="sugg">${l}<span class="hint">${esc(sub)}</span></li>` : ''; }).join('');
+  return `${named ? `<p class="hint" style="margin:8px 0 4px">Hotel-Tipps von Claude:</p><ul class="hotel-list">${named}</ul>` : ''}
+    ${filt ? `<p class="hint" style="margin:8px 0 4px">Hotels in ${esc(st.city)} finden:</p><ul class="hotel-list">${filt}</ul>` : ''}`;
 }
 
 /* ---------- Kosten ---------- */
@@ -1401,8 +1541,6 @@ function renderDest() {
       <div class="field" style="flex:3 1 240px"><label for="destInput">Land, Region oder Stadt</label>
         <input id="destInput" list="destList" placeholder="z.B. Italien, Toskana, Rom …" autocomplete="off">
         <datalist id="destList">${all.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
-      <div class="field" style="flex:1 1 140px"><label for="destType">Art</label>
-        <select id="destType"><option value="auto">Automatisch</option><option value="land">Land</option><option value="region">Region</option><option value="stadt">Stadt</option></select></div>
       <button class="primary" data-action="destAdd" type="button">Hinzufügen</button>
     </div>
     <div class="dest-list">${items || '<p class="hint">Noch kein Ziel ausgewählt.</p>'}</div>
@@ -1494,6 +1632,10 @@ function renderPrefs() {
     <div class="chips">${STAYS.map(x => chip(p.stay.includes(x[0]), 'toggle', 'prefs.stay:' + x[0], `${x[2]} ${x[1]}`)).join('')}</div>` : ''}
     <h3>Besondere Wünsche</h3>
     <div class="chips">${SPECIAL.map(x => chip(p.special.includes(x[0]), 'toggle', 'prefs.special:' + x[0], x[1])).join('')}</div>
+    ${inScope('programm') ? `<h3>Das möchte ich auslassen</h3>
+    <div class="chips">${AVOID.map(x => chip(p.avoid.includes(x[0]), 'toggle', 'prefs.avoid:' + x[0], x[1])).join('')}</div>
+    <div class="row" style="margin-top:10px"><div class="field"><label for="avoidText">Weitere Sehenswürdigkeiten ausschliessen (durch Komma getrennt)</label>
+      <input id="avoidText" data-bind="prefs.avoidText" value="${esc(p.avoidText)}" placeholder="z.B. Eiffelturm, Zoo, Disneyland"></div></div>` : ''}
     <div class="row" style="margin-top:12px">
       <div class="field" style="flex:3 1 260px"><label>Weitere Wünsche / Notizen</label><textarea data-bind="prefs.notes" placeholder="z.B. Hotel mit Pool, Geburtstag am 3. Tag, keine Museen am Montag …">${esc(p.notes)}</textarea></div>
       <div class="field" style="flex:1 1 120px"><label>Währung</label><select data-bind="prefs.currency"><option ${p.currency === 'CHF' ? 'selected' : ''}>CHF</option><option ${p.currency === 'EUR' ? 'selected' : ''}>EUR</option></select></div>
@@ -1511,7 +1653,7 @@ function itemHTML(it, day, date) {
     ico = '📍'; title = esc(it.title) + it.tags.filter(t => TAG_LABEL[t]).slice(0, 2).map(t => `<span class="tag">${TAG_LABEL[t]}</span>`).join('');
     desc = esc(it.desc);
     links = [a(L.gyg(it.query, dISO), 'Tickets & Touren · GetYourGuide', 'gyg'), a(L.maps(it.query), 'Karte'), a(L.uber(it.query), 'Uber'), a(L.wiki(st.unknown ? it.city : it.title), 'Infos')];
-    acts = `<button class="icon-btn" title="Ersetzen" data-action="swap" data-value="${it.uid}">↻</button><button class="icon-btn" title="Entfernen" data-action="remove" data-value="${it.uid}">✕</button>`;
+    acts = `<button class="icon-btn" title="Durch anderen Vorschlag ersetzen" aria-label="Ersetzen" data-action="swap" data-value="${it.uid}">↻</button><button class="icon-btn" title="Ausschliessen – nicht mehr vorschlagen" aria-label="Ausschliessen" data-action="exclude" data-value="${it.uid}">✕</button>`;
   } else if (it.type === 'travel') {
     const label = MODES[it.mode]?.[0] || it.mode;
     ico = MODES[it.mode]?.[1] || '🧭';
@@ -1612,7 +1754,8 @@ function renderPlan() {
     const ci = sd ? iso(addDays(sd, st.firstDay)) : '', co = sd ? iso(addDays(sd, st.firstDay + st.nights)) : '';
     return `<div class="stay">${imgFor(st.city) ? placeImg(st.city) : ''}<b>${esc(st.city)}</b> <span class="hint">· ${st.nights} Nacht${st.nights > 1 ? 'e' : ''}</span>
       <div class="hint">${esc(stayHint(s))}</div>
-      <div class="links">${a(L.booking(s, st.city, ci, co), 'Booking.com', 'btn small')}${a(L.hotels(s, st.city, ci, co), 'Hotels.com', 'btn small')}${a(L.airbnb(s, st.city, ci, co), 'Airbnb', 'btn small')}</div></div>`;
+      <div class="links">${a(L.booking(s, st.city, ci, co), 'Booking.com', 'btn small')}${a(L.hotels(s, st.city, ci, co), 'Hotels.com', 'btn small')}${a(L.airbnb(s, st.city, ci, co), 'Airbnb', 'btn small')}</div>
+      ${hotelSuggestions(s, st, ci, co)}</div>`;
   }).join('');
 
   const c = costs(s, plan);
@@ -1687,6 +1830,7 @@ function renderPlan() {
       <h3 style="margin:4px 0 10px">${showP ? 'Tagesplan' : 'Reiseablauf: Anreise & Unterkunft'} ${useAI(s) ? '<span class="badge ai-badge">KI-Plan</span>' : ''}</h3>
       ${days}
 
+      ${showL ? `<section class="card"><h2>Verbindungen</h2><p class="lead">Flüge, Bahn, Bus und Auto für jede Strecke – mit Reisezeit, groben Preisen und direkten Suchlinks.</p>${connectionsHTML(s, plan, sd)}</section>` : ''}
       ${showL ? `<section class="card"><h2>Unterkünfte</h2><p class="lead">Direkt mit deinen Daten vorausgefüllt.</p><div class="stays">${stays}</div></section>` : ''}
 
       <section class="card"><h2>Kosten – grobe Schätzung</h2>
@@ -1701,11 +1845,14 @@ function renderPlan() {
     <aside class="refine">
       <div class="card">
         <h3>Vorschlag verfeinern</h3>
-        <p class="hint" style="margin-top:0">Einzelne Punkte mit ↻ ersetzen oder ✕ entfernen. Änderungen hier erstellen den Plan neu.</p>
+        <p class="hint" style="margin-top:0">Mit ↻ ersetzen, mit ✕ ausschliessen. Änderungen hier erstellen den Plan neu.</p>
         <h3>Tempo</h3>${seg('prefs.pace', PACES)}
         <h3>Budget</h3>${seg('prefs.budget', BUDGETS)}
         <h3>Interessen</h3>
         <div class="chips">${INTERESTS.map(i => chip(s.prefs.interests.includes(i[0]), 'refineToggle', 'prefs.interests:' + i[0], `${i[2]} ${i[1]}`, 'small')).join('')}</div>
+        ${inScope('programm') ? `<h3>Auslassen</h3>
+        <div class="chips">${AVOID.map(x => chip(s.prefs.avoid.includes(x[0]), 'refineAvoid', x[0], x[1], 'small')).join('')}</div>
+        ${s.excludedSights.length ? `<p class="hint">Ausgeschlossen: ${s.excludedSights.map(x => `<a href="#" data-action="unexclude" data-value="${esc(x)}" title="Wieder zulassen">${esc(x)} ↺</a>`).join(', ')}</p>` : ''}` : ''}
         <h3>Stationen & Nächte</h3>
         ${stopCtrls}
         ${excluded}
@@ -1756,6 +1903,7 @@ function aiPrompt(s, wish) {
     unterwegs_vor_ort: labelsOf(LOCAL, s.prefs.local),
     interessen: labelsOf(INTERESTS, s.prefs.interests), tempo: s.prefs.pace, budget: s.prefs.budget,
     unterkunft: labelsOf(STAYS, s.prefs.stay), besonderes: labelsOf(SPECIAL, s.prefs.special), notizen: s.prefs.notes || '',
+    auslassen: [...labelsOf(AVOID, s.prefs.avoid), ...avoidKeywords(s), ...s.excludedSights],
   };
   let current = '';
   if (wish && s.plan) {
@@ -1771,11 +1919,13 @@ Regeln:
 - Pro Station 8 bis 12 real existierende Sehenswürdigkeiten oder Aktivitäten, die besten für genau diese Reisenden zuerst. Namen so, wie man sie bei GetYourGuide oder Google Maps findet. Berücksichtige Saison, Kinder, Geschäftstermine, Budget und besondere Wünsche.
 - Tags je Aktivität aus: k (Kultur), f (Kulinarik), n (Natur), s (Strand), a (Nachtleben), sh (Shopping), w (Wellness), sp (Aktiv/Sport), kid (familienfreundlich), b (kurz oder abends machbar, passt nach Geschäftsterminen).
 - Reist ein Hund mit (Gruppe \"Mit Hund\" oder \"Mit Haustier\"): hundefreundliche Aktivitäten bevorzugen, Orte mit Hundeverbot meiden und in tips die Einreise- und Transportregeln für Hunde nennen.
+- Schlage nichts vor, was unter auslassen steht (auch keine ähnlichen Orte).
 - Pro Station 3 bis 4 real existierende Restaurants passend zu Budget und Ernährungswünschen.
+- Pro Station 3 real existierende Hotels oder Unterkünfte passend zu Budget, Unterkunftsart und Reisenden, mit Quartier und Preisklasse (€, €€, €€€).
 - Beschreibungen auf Deutsch (Schweizer Rechtschreibung, kein ß), höchstens 14 Wörter.
 - summary: 2 bis 3 Sätze zur Idee der Reise. tips: 3 bis 6 praktische Tipps (Saison, Tickets früh buchen, ÖV-Pässe, Geld, Sicherheit).
 Antworte NUR mit JSON in genau diesem Format:
-{"summary":"…","tips":["…"],"stops":[{"city":"Kyoto","country":"Japan","lat":35.01,"lon":135.77,"nights":3,"why":"…","sights":[{"name":"Fushimi Inari-Taisha","desc":"…","tags":["k","n"]}],"restaurants":[{"name":"…","desc":"…"}]}]}`;
+{"summary":"…","tips":["…"],"stops":[{"city":"Kyoto","country":"Japan","lat":35.01,"lon":135.77,"nights":3,"why":"…","sights":[{"name":"Fushimi Inari-Taisha","desc":"…","tags":["k","n"]}],"restaurants":[{"name":"…","desc":"…"}],"hotels":[{"name":"…","area":"…","price":"€€","why":"…"}]}]}`;
 }
 
 function cleanAI(raw) {
@@ -1787,6 +1937,7 @@ function cleanAI(raw) {
     lat: Number(st?.lat), lon: Number(st?.lon), nights: clamp(parseInt(st?.nights, 10) || 1, 1, 60), why: String(st?.why || '').slice(0, 220),
     sights: arr(st?.sights).slice(0, 16).map(x => ({ name: String(x?.name || '').trim().slice(0, 90), desc: String(x?.desc || '').slice(0, 180), tags: arr(x?.tags).map(String).filter(t => okTags.has(t)) })).filter(x => x.name),
     restaurants: arr(st?.restaurants).slice(0, 6).map(x => ({ name: String(x?.name || '').trim().slice(0, 80), desc: String(x?.desc || '').slice(0, 160) })).filter(x => x.name),
+    hotels: arr(st?.hotels).slice(0, 5).map(x => ({ name: String(x?.name || '').trim().slice(0, 80), area: String(x?.area || '').slice(0, 60), price: String(x?.price || '').slice(0, 6), why: String(x?.why || '').slice(0, 160) })).filter(x => x.name),
   })).filter(st => st.city && st.sights.length && !seen.has(norm(st.city)) && seen.add(norm(st.city)));
   if (!stops.length) throw { code: 'invalid_json' };
   return { summary: String(raw.summary || '').slice(0, 700), tips: arr(raw.tips).slice(0, 8).map(t => String(t).slice(0, 260)), stops };
@@ -1881,7 +2032,7 @@ function findItem(uid) {
 }
 function usedSights() { return new Set(state.plan.days.flatMap(d => d.items).filter(i => i.type === 'sight').map(i => i.sightId)); }
 function nextSight(stopIdx, preferBiz) {
-  const used = usedSights(); const pool = state.plan.stops[stopIdx].pool;
+  const used = usedSights(); const pool = state.plan.stops[stopIdx].pool.filter(p => !isAvoided(p));
   return (preferBiz && pool.find(p => !used.has(p.id) && p.tags.includes('b'))) || pool.find(p => !used.has(p.id));
 }
 function sightItem(sg, stop) {
@@ -1914,7 +2065,7 @@ const actions = {
   },
   prev() { state.step = Math.max(0, state.step - 1); render(); },
   goto(v) { state.step = +v; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
-  destAdd() { addDest(document.getElementById('destInput').value, document.getElementById('destType').value); render(); document.getElementById('destInput')?.focus(); },
+  destAdd() { addDest(document.getElementById('destInput').value); render(); document.getElementById('destInput')?.focus(); },
   destQuick(v) { addDest(v); render(); },
   destDel(v) { state.dest.items.splice(+v, 1); invalidate(); render(); },
   destUp(v) { const i = +v; const it = state.dest.items.splice(i, 1)[0]; state.dest.items.splice(i - 1, 0, it); invalidate(); render(); },
@@ -1978,6 +2129,16 @@ const actions = {
     f.d.items[f.i] = sightItem(sg, f.it.stop); render();
   },
   remove(uid) { const f = findItem(uid); if (!f) return; f.d.items.splice(f.i, 1); render(); },
+  exclude(uid) {
+    const f = findItem(uid); if (!f) return;
+    if (!state.excludedSights.includes(f.it.title)) state.excludedSights.push(f.it.title);
+    f.d.items.splice(f.i, 1); render(); toast(`„${f.it.title}“ ausgeschlossen`);
+  },
+  unexclude(v) { state.excludedSights = state.excludedSights.filter(x => x !== v); regen(); },
+  refineAvoid(v) {
+    const i = state.prefs.avoid.indexOf(v); i >= 0 ? state.prefs.avoid.splice(i, 1) : state.prefs.avoid.push(v);
+    regen();
+  },
   addSight(v) {
     const d = state.plan.days[+v]; const sg = nextSight(d.stop, false);
     if (!sg) { toast('Alle Vorschläge für diesen Ort sind schon im Plan'); return; }

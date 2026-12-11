@@ -6,7 +6,7 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 - **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 7)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
-## Funktionen (Stand 01.12.2026)
+## Funktionen (Stand 11.12.2026)
 
 **Assistent in 5 Schritten**
 1. Reiseziel: Land, Region, Stadt; Ein Ziel / Rundreise / Kombination; Art der Ferien; Planungsumfang (Anreise & Unterkunft und/oder Programm vor Ort)
@@ -22,6 +22,10 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 - KI-Plan und Anpassungen per Freitext über Claude (nur in der veröffentlichten Version, Capability `sample`)
 
 **Rundreisen:** Regionen und Länder mit mehreren Orten (z.B. Toskana: Florenz, Siena, Lucca, San Gimignano, Pisa); bei einer Rundreise werden die Nächte auf mehrere Stationen verteilt
+
+**Auslassen:** Kategorien (z.B. Museen, Kirchen, Freizeitparks) und einzelne Sehenswürdigkeiten ausschliessen; ✕ im Tagesplan schliesst dauerhaft aus
+
+**Verbindungen & Hotels:** pro Strecke Flüge (Flughafenpaare), Bahn, Nachtzug, Fernbus und Auto mit Reisezeit, groben Preisen und Suchlinks; pro Station Hotel-Vorschläge (bestbewertet, preiswert, nach Sternen, Ferienwohnungen) und in der Claude-Version konkrete Hotel-Tipps
 
 **Design:** violetter Hintergrund, dunkle Karten, Linien-Icons in schwarzen Kreisen, Navigation unten auf dem Handy
 
