@@ -3,7 +3,7 @@
 Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos (`img/`).
 
 - **Web-App (online, installierbar):** https://paci1-fun.github.io/ferienplaner/ – wird bei jedem Push auf `main` automatisch aktualisiert
-- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 8)
+- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 9)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
 ## Funktionen (Stand 11.12.2026)
@@ -26,6 +26,8 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 **Auslassen:** Kategorien (z.B. Museen, Kirchen, Freizeitparks) und einzelne Sehenswürdigkeiten ausschliessen; ✕ im Tagesplan schliesst dauerhaft aus
 
 **Verbindungen & Hotels:** pro Strecke Flüge (Flughafenpaare), Bahn, Nachtzug, Fernbus und Auto mit Reisezeit, groben Preisen und Suchlinks; pro Station Hotel-Vorschläge (bestbewertet, preiswert, nach Sternen, Ferienwohnungen) und in der Claude-Version konkrete Hotel-Tipps
+
+**PDF:** „PDF erstellen“ erzeugt den Reiseplan als PDF (auch offline, jsPDF in `vendor/`); auf dem Handy öffnet sich das Teilen-Menü (Drucken, In Dateien sichern, Senden). „Drucken“ erscheint nur, wo der Browser drucken kann
 
 **Design:** violetter Hintergrund, dunkle Karten, Linien-Icons in schwarzen Kreisen, Navigation unten auf dem Handy
 
