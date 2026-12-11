@@ -56,6 +56,7 @@ body::before {{ content: ""; position: fixed; inset: 0 0 auto; height: env(safe-
     os.makedirs(OUT)
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(html)
     shutil.copytree(os.path.join(ROOT, 'img'), os.path.join(OUT, 'img'))
+    shutil.copytree(os.path.join(ROOT, 'vendor'), os.path.join(OUT, 'vendor'))
     render_icons(OUT)
 
     manifest = {
@@ -71,7 +72,7 @@ body::before {{ content: ""; position: fixed; inset: 0 0 auto; height: env(safe-
     }
     json.dump(manifest, open(os.path.join(OUT, 'manifest.webmanifest'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 
-    files = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png']
+    files = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'vendor/jspdf.umd.min.js']
     files += ['img/' + f for f in sorted(os.listdir(os.path.join(OUT, 'img'))) if f.endswith('.jpg')]
     version = hashlib.sha1(html.encode('utf-8')).hexdigest()[:10]
     sw = f'''// Service Worker: App offline verfügbar machen. Version ändert sich bei jedem Build.

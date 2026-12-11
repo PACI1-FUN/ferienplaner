@@ -1734,7 +1734,7 @@ function renderPlan() {
 
   const stays = plan.stops.map(st => {
     const ci = sd ? iso(addDays(sd, st.firstDay)) : '', co = sd ? iso(addDays(sd, st.firstDay + st.nights)) : '';
-    return `<div class="stay">${imgFor(st.city) ? placeImg(st.city) : ''}<b>${esc(st.city)}</b> <span class="hint">· ${st.nights} Nacht${st.nights > 1 ? 'e' : ''}</span>
+    return `<div class="stay">${imgFor(st.city) ? placeImg(st.city) : ''}<b>${esc(st.city)}</b> <span class="hint">· ${st.nights} ${st.nights > 1 ? 'Nächte' : 'Nacht'}</span>
       <div class="hint">${esc(stayHint(s))}</div>
       <div class="links">${a(L.booking(s, st.city, ci, co), 'Booking.com', 'btn small')}${a(L.hotels(s, st.city, ci, co), 'Hotels.com', 'btn small')}${a(L.airbnb(s, st.city, ci, co), 'Airbnb', 'btn small')}</div>
       ${hotelSuggestions(s, st, ci, co)}</div>`;
@@ -1767,7 +1767,7 @@ function renderPlan() {
     return `<div class="platform-wrap"><a class="platform" href="${esc(p[2])}" target="_blank" rel="noopener"><b>${esc(p[0])} ↗</b><span>${esc(p[1])}</span></a>${pv ? `<button class="icon-btn x" type="button" title="${esc(p[0])} ausblenden" aria-label="${esc(p[0])} ausblenden" data-action="hideProvider" data-value="${pv[0]}">✕</button>` : ''}</div>`;
   }).join('');
   const hiddenNames = (s.hiddenProviders || []).map(k => PROVIDERS.find(p => p[0] === k)).filter(Boolean);
-  const gallery = `<div class="gallery">${plan.stops.map(st => `<div class="place">${placeImg(st.city)}<div class="cap"><b>${esc(st.city)}</b><span class="hint">${st.nights} Nacht${st.nights > 1 ? 'e' : ''}${st.country ? ' · ' + esc(st.country) : ''}</span>${creditHTML(st.city)}</div></div>`).join('')}</div>`;
+  const gallery = `<div class="gallery">${plan.stops.map(st => `<div class="place">${placeImg(st.city)}<div class="cap"><b>${esc(st.city)}</b><span class="hint">${st.nights} ${st.nights > 1 ? 'Nächte' : 'Nacht'}${st.country ? ' · ' + esc(st.country) : ''}</span>${creditHTML(st.city)}</div></div>`).join('')}</div>`;
   const tabs = both ? `<div class="tabs" role="tablist">${[['all', 'Alles'], ['logistik', '🧳 ' + PARTS.logistik], ['programm', '🗺️ ' + PARTS.programm]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${s.view === k}" class="tab ${s.view === k ? 'on' : ''}" data-action="setView" data-value="${k}">${emo(l)}</button>`).join('')}</div>` : '';
   const statusSel = Object.keys(PARTS).filter(k => inScope(k) && partVisible(k)).map(k => `<label>${PARTS[k]}: <select id="status-${k}" data-action-change="partStatus" data-value="${k}" class="${s.partStatus[k] === 'erledigt' ? 'st-erledigt' : ''}">${PART_STATUS.map(([v, l]) => `<option value="${v}" ${s.partStatus[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
 
@@ -1793,7 +1793,8 @@ function renderPlan() {
       </div>
       <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="secondary small" data-action="copy" type="button">Als Text kopieren</button>
-        ${window.claude ? '' : '<button class="secondary small" data-action="print" type="button">Drucken / PDF</button>'}
+        ${window.claude ? '' : '<button class="secondary small" data-action="pdf" type="button" id="pdfBtn">PDF erstellen</button>'}
+        ${canPrint() ? '<button class="secondary small" data-action="print" type="button">Drucken</button>' : ''}
       </div>
     </div>
     <div class="route">${route.map((r, i) => `${i ? '<span class="arrow">→</span>' : ''}<span class="${i === 0 || i === route.length - 1 ? '' : 'stop'}">${esc(r)}</span>`).join('')}</div>
@@ -2007,6 +2008,135 @@ function planText() {
   return lines.join('\n');
 }
 
+/* ---------- PDF ---------- */
+// iPhone/iPad als installierte App und eingebettete Ansichten können nicht drucken
+function canPrint() {
+  if (window.claude) return false;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  return !(ios && standalone) && window.self === window.top;
+}
+let jsPdfPromise = null;
+function loadJsPdf() {
+  if (window.jspdf) return Promise.resolve(window.jspdf);
+  if (jsPdfPromise) return jsPdfPromise;
+  const tryLoad = src => new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = () => window.jspdf ? res(window.jspdf) : rej(); el.onerror = rej; document.head.appendChild(el); });
+  jsPdfPromise = tryLoad('vendor/jspdf.umd.min.js').catch(() => tryLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'))
+    .catch(e => { jsPdfPromise = null; throw e; });
+  return jsPdfPromise;
+}
+// Standardschrift des PDF kennt nur westeuropäische Zeichen
+const CP1252_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+function pdfSafe(t) {
+  return String(t ?? '').replace(/→/g, '->').replace(/[^ -~ -ÿ]/g, ch => {
+    if (CP1252_EXTRA.includes(ch)) return ch;
+    const base = ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return /^[ -~ -ÿ]$/.test(base) ? base : '';
+  });
+}
+
+function buildPdf(jspdf) {
+  const s = state, plan = s.plan, sd = startDate(s);
+  const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, M = 16, maxW = W - 2 * M;
+  const violet = [84, 52, 120], ink = [28, 24, 34], muted = [110, 104, 120];
+  let y = M;
+  const need = h => { if (y + h > 297 - M) { doc.addPage(); y = M; } };
+  const text = (t, size, opt = {}) => {
+    doc.setFont('helvetica', opt.bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...(opt.color || ink));
+    const lines = doc.splitTextToSize(pdfSafe(t), maxW - (opt.indent || 0));
+    const lh = size * 0.42;
+    lines.forEach(line => {
+      need(lh);
+      if (opt.link) doc.textWithLink(line, M + (opt.indent || 0), y, { url: opt.link }); else doc.text(line, M + (opt.indent || 0), y);
+      y += lh;
+    });
+  };
+  const totalNights = plan.stops.reduce((x, st) => x + st.nights, 0);
+  const origin = s.travel.from ? originName(s.travel.from) : '';
+  const route = [origin, ...plan.stops.map(st => st.city), origin].filter(Boolean).join(' -> ');
+
+  doc.setFillColor(...violet); doc.rect(0, 0, W, 30, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
+  doc.text(pdfSafe(`Reiseplan: ${plan.stops.map(st => st.city).join(', ')}`).slice(0, 70), M, 14);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+  doc.text(pdfSafe(`${sd ? `${fmtDate(sd)} – ${fmtDate(addDays(sd, totalNights))}` : 'Datum offen'} · ${totalNights} Nächte · ${s.trip.adults} Erw.${s.trip.children ? ` + ${s.trip.children} Kind(er)` : ''}`), M, 22);
+  y = 40;
+  text(`Route: ${route}`, 10, { color: muted });
+  if (s.prefs.notes) text(`Notizen: ${s.prefs.notes}`, 10, { color: muted });
+  y += 3;
+
+  plan.days.forEach((d, i) => {
+    const items = d.items.filter(itemVisible);
+    if (!items.length) return;
+    const date = sd ? addDays(sd, i) : null;
+    need(16); y += 2;
+    doc.setFillColor(238, 232, 245); doc.roundedRect(M, y - 5, maxW, 8, 2, 2, 'F');
+    text(`Tag ${i + 1}${date ? ' · ' + fmtDate(date) : ''} · ${plan.stops[d.stop].city}`, 11, { bold: true, color: violet });
+    y += 1.5;
+    items.forEach(it => {
+      let title = '', desc = '', link = '';
+      if (it.type === 'sight') { title = it.title; desc = it.desc; link = L.gyg(it.query, iso(date)); }
+      else if (it.type === 'travel') { title = `${MODES[it.mode]?.[0] || ''}: ${it.from || 'Abreiseort'} -> ${it.to || 'Zuhause'}`; }
+      else if (it.type === 'airport') { title = it.dir === 'hin' ? 'Zum Flughafen' : 'Vom Flughafen nach Hause'; desc = AIRPORT_ACCESS.find(x => x[0] === s.travel.toAirport)?.[1] || ''; }
+      else if (it.type === 'checkin') { title = `Check-in in ${it.city}`; desc = stayHint(s); link = L.booking(s, it.city, iso(date), date ? iso(addDays(date, plan.stops[it.stop].nights)) : ''); }
+      else if (it.type === 'checkout') { title = `Check-out in ${it.city}`; }
+      else if (it.type === 'work') { title = 'Geschäftstermine'; desc = s.trip.workPlace || ''; }
+      else if (it.type === 'food') { title = it.rest ? `Abendessen: ${it.rest.name}` : `Abendessen in ${it.city}`; desc = it.rest?.desc || ''; }
+      else if (it.type === 'free') { title = 'Freie Zeit'; }
+      text(`• ${title}`, 10, { bold: true, indent: 2, link: link || undefined });
+      if (desc) text(desc, 9, { indent: 6, color: muted });
+      y += 0.8;
+    });
+  });
+
+  if (partVisible('logistik')) {
+    need(20); y += 4;
+    text('Unterkünfte', 13, { bold: true, color: violet }); y += 1;
+    plan.stops.forEach(st => {
+      const ci = sd ? iso(addDays(sd, st.firstDay)) : '', co = sd ? iso(addDays(sd, st.firstDay + st.nights)) : '';
+      text(`• ${st.city} (${st.nights} Nächte) – auf Booking.com suchen`, 10, { indent: 2, link: L.booking(s, st.city, ci, co) });
+    });
+  }
+  const c = costs(s, plan);
+  need(20); y += 4;
+  text('Kosten (grobe Schätzung)', 13, { bold: true, color: violet }); y += 1;
+  c.rows.forEach(r => text(`${r[0]}: ${r[1]}`, 10, { indent: 2 }));
+  text(`Total ca.: ${c.total}`, 10, { bold: true, indent: 2 });
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFontSize(8); doc.setTextColor(...muted);
+    doc.text(pdfSafe(`Ferienplaner · Seite ${i} von ${pages} · Preise und Zeiten beim Anbieter prüfen`), M, 297 - 8);
+  }
+  return doc;
+}
+
+async function makePdf() {
+  const btn = document.getElementById('pdfBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'PDF wird erstellt …'; }
+  try {
+    const jspdf = await loadJsPdf();
+    const doc = buildPdf(jspdf);
+    const name = pdfSafe(`Reiseplan-${state.plan.stops.map(st => st.city).join('-')}`).replace(/[^A-Za-z0-9-]+/g, '-').slice(0, 60) + '.pdf';
+    const blob = doc.output('blob');
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Reiseplan' }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('PDF gespeichert');
+  } catch (e) {
+    toast('PDF konnte nicht erstellt werden – bitte mit Internet erneut versuchen');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'PDF erstellen'; }
+  }
+}
+
 /* ---------- Aktionen ---------- */
 function findItem(uid) {
   for (const d of state.plan.days) { const i = d.items.findIndex(x => x.uid === uid); if (i >= 0) return { d, i, it: d.items[i] }; }
@@ -2127,7 +2257,8 @@ const actions = {
     const foodIdx = d.items.findIndex(x => x.type === 'food');
     d.items.splice(foodIdx >= 0 ? foodIdx : d.items.length, 0, sightItem(sg, d.stop)); render();
   },
-  print() { window.print(); },
+  print() { try { window.print(); } catch { toast('Drucken ist hier nicht möglich – nutze „PDF erstellen“'); } },
+  pdf() { makePdf(); },
   toggleScope(v) {
     const i = state.scope.indexOf(v);
     if (i >= 0) { if (state.scope.length === 1) { toast('Mindestens ein Teil muss ausgewählt sein'); return; } state.scope.splice(i, 1); } else state.scope.push(v);
