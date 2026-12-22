@@ -1,5 +1,6 @@
 # Veröffentlicht den Ordner webapp/ bei jedem Push auf main auf GitHub Pages.
 # Einmalig nötig: Repository → Settings → Pages → Source: "GitHub Actions".
+# Schlägt die Veröffentlichung fehl: Actions → "Web-App veröffentlichen" → "Run workflow".
 name: Web-App veröffentlichen
 
 on:
