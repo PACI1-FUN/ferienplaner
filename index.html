@@ -113,6 +113,16 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance
 .sheet-body details summary { font-weight: 800; padding: 10px 0; cursor: pointer; }
 .sheet-body details ul { margin: 0 0 10px; padding-left: 18px; }
 .sheet-body details li { margin: 6px 0; font-size: 14.5px; }
+.pack-tools { display: flex; justify-content: flex-end; gap: 4px; margin: 6px 0 2px; }
+.pack-tools .link { min-height: 40px; padding: 6px 10px; font-size: 14.5px; }
+details.pack-group { margin: 10px 0; }
+details.pack-group > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px 8px 10px; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); cursor: pointer; }
+details.pack-group > summary::-webkit-details-marker { display: none; }
+details.pack-group > summary::after { content: ''; width: 9px; height: 9px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 2px; transition: transform .2s; }
+details.pack-group[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.pg-emoji { width: 44px; height: 44px; border-radius: 14px; background: var(--chip); display: grid; place-items: center; font-size: 22px; flex: none; }
+.pg-title { flex: 1; font: 600 17px var(--font-head); }
+.pg-body { padding-top: 8px; }
 .refine-box { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 14px; }
 .refine-box h3 { margin: 12px 2px 8px; font: 600 15px var(--font-head); }
 .refine-box h3:first-child { margin-top: 0; }
@@ -720,6 +730,100 @@ const CITIES = {
 };
 
 // Frei lizenzierte Fotos (Wikimedia Commons)
+// Weitere Vorschläge für die grossen Städte, damit auch längere Aufenthalte gefüllt sind
+const MORE_SIGHTS = {
+  "Rom": [
+    "Engelsburg;k,kid;Mausoleum und Festung am Tiber", "Piazza Navona;k,b;Barockplatz mit Berninis Brunnen", "Kapitolinische Museen;k;Älteste öffentliche Museen der Welt",
+    "Caracalla-Thermen;k;Gewaltige Ruinen der Kaiserzeit", "Via Appia Antica mit dem Velo;n,sp,k;Antike Strasse und Katakomben", "Katakomben von San Callisto;k;Frühchristliche Grabstätten unter der Erde",
+    "Campo de' Fiori;f,sh,b;Markt am Morgen, Bars am Abend", "Jüdisches Viertel;f,k;Geschichte und Carciofi alla giudia", "Gianicolo;n,b;Aussicht über die Dächer Roms",
+    "Palazzo Doria Pamphilj;k;Private Kunstsammlung im Palast", "Santa Maria Maggiore;k;Eine der vier Papstbasiliken", "Bocca della Verità;k,kid,b;Der Mund der Wahrheit",
+    "Monti;sh,a,f;Viertel mit Boutiquen und Weinbars", "Aventin mit Schlüsselloch;k,n,b;Orangengarten und berühmter Durchblick", "Tagesausflug Tivoli;k,n;Villa d'Este und Hadriansvilla",
+    "Tagesausflug Ostia Antica;k,kid;Antike Hafenstadt mit Theater", "Explora Kindermuseum;kid;Mitmach-Museum für Kinder", "Kochkurs Pasta & Tiramisu;f,kid;Römisch kochen lernen",
+    "Mercato di Testaccio;f,b;Streetfood in der Markthalle", "Pigneto am Abend;a,f;Bars, Streetart und Trattorien", "Galleria Borghese;k;Bernini und Caravaggio"],
+  "Paris": [
+    "Sainte-Chapelle;k,b;Glasfenster wie Juwelen", "Notre-Dame & Île de la Cité;k,b;Kathedrale und Altstadtinsel", "Centre Pompidou;k;Moderne Kunst",
+    "Musée de l'Orangerie;k,b;Monets Seerosen", "Canal Saint-Martin;a,f;Abendstimmung am Kanal", "Cité des Sciences;kid;Wissenschaft zum Anfassen",
+    "Galeries Lafayette & Dachterrasse;sh,b;Kuppel und Blick über Paris", "Père Lachaise;k;Berühmter Friedhof", "Weinbar & Käseverkostung;f,a;Französische Klassiker probieren",
+    "Arc de Triomphe & Champs-Élysées;k,sh,b;Aussicht vom Triumphbogen", "Quartier Latin;f,k;Studentenviertel und Panthéon", "Jardin des Plantes;n,kid;Botanischer Garten und Menagerie",
+    "Saint-Germain-des-Prés;f,sh;Cafés und Buchhandlungen", "Musée Rodin;k,n;Skulpturen im Garten", "Kochkurs Croissants;f,kid;Gebäck selber backen"],
+  "London": [
+    "National Gallery & Trafalgar Square;k,b;Grosse Kunst, freier Eintritt", "Tate Modern & Millennium Bridge;k,b;Moderne Kunst am Fluss", "St Paul's Cathedral;k;Kuppel mit Aussicht",
+    "Hyde Park & Kensington Gardens;n,kid;Grüne Lunge mit Peter-Pan-Statue", "Buckingham Palace;k,kid;Wachablösung", "Covent Garden;sh,f,b;Strassenkünstler und Läden",
+    "Notting Hill & Portobello Road;sh;Bunte Häuser und Flohmarkt", "Greenwich;k,n;Nullmeridian und Royal Observatory", "Science Museum;kid,k;Technik zum Ausprobieren",
+    "Shoreditch am Abend;a,f;Streetfood und Bars", "Harry Potter Studio Tour;kid;Filmkulissen in Leavesden", "Afternoon Tea;f;Scones und Tee wie die Briten",
+    "Kew Gardens;n;Botanischer Garten mit Gewächshäusern", "Tagesausflug Windsor;k;Schloss der Königsfamilie", "Victoria and Albert Museum;k;Design und Kunsthandwerk"],
+  "Barcelona": [
+    "Casa Milà (La Pedrera);k,b;Gaudís Dachterrasse", "Picasso-Museum;k;Frühe Werke im Palast", "Palau de la Música Catalana;k,b;Konzertsaal im Jugendstil",
+    "Bunkers del Carmel;n,b;Rundumblick über die Stadt", "Mercat de Sant Antoni;f,b;Markthalle der Einheimischen", "Gràcia;f,a,sh;Plätze, Bars und kleine Läden",
+    "Tibidabo;kid,n;Freizeitpark auf dem Hausberg", "Aquarium Barcelona;kid;Haitunnel am Hafen", "Camp Nou Tour;sp,kid;Stadion des FC Barcelona",
+    "Tagesausflug Montserrat;n,k;Kloster in den Felsen", "Velotour am Meer;sp,s;Von Barceloneta bis Poblenou", "Kochkurs Paella;f;Paella mit Marktbesuch"],
+  "Florenz": [
+    "Palazzo Pitti & Boboli-Garten;k,n;Palast und Renaissancegarten", "Palazzo Vecchio;k,kid;Rathaus mit Geheimgängen", "Santa Croce;k;Grabstätten von Michelangelo und Galilei",
+    "Oltrarno & Handwerker;sh,f;Werkstätten jenseits des Arno", "San Miniato al Monte;k,n;Kirche über der Stadt", "Bargello;k;Skulpturen der Renaissance",
+    "Kochkurs Pasta fresca;f,kid;Toskanisch kochen", "Fiesole;n,k;Römisches Theater und Aussicht", "Santo Spirito am Abend;a,f;Platz mit Bars und Trattorien",
+    "Museo Galileo;k,kid;Wissenschaft der Renaissance", "Gelato-Tour;f,kid,b;Die besten Glacés der Stadt"],
+  "Wien": [
+    "Albertina;k,b;Monet bis Picasso", "Kunsthistorisches Museum;k;Bruegel und Habsburger Schätze", "MuseumsQuartier;k,a;Leopold Museum und Innenhöfe",
+    "Hundertwasserhaus;k,b;Bunte Fassade", "Donauinsel;n,sp,s;Velo und Baden in der Stadt", "Heuriger in Grinzing;f,a;Wein und Brettljause",
+    "Spanische Hofreitschule;k,kid;Lipizzaner beim Training", "Haus des Meeres;kid;Aquarium im Flakturm", "Zentralfriedhof;k;Ehrengräber von Beethoven bis Falco",
+    "Karlskirche;k,b;Barockkirche mit Panoramalift", "Kahlenberg;n,b;Aussicht über Wien", "Wiener Schnitzel-Kochkurs;f;Der Klassiker zum Selbermachen"],
+  "Berlin": [
+    "Pergamonmuseum & Neues Museum;k;Nofretete und antike Schätze", "Checkpoint Charlie;k,b;Ehemaliger Grenzübergang", "Holocaust-Mahnmal;k,b;Denkmal für die ermordeten Juden Europas",
+    "Tempelhofer Feld;n,sp,kid;Velo fahren auf dem alten Flughafen", "Prenzlauer Berg;f,sh;Cafés und Mauerpark-Flohmarkt", "Fernsehturm;kid,b;Aussicht in 200 m Höhe",
+    "Spreefahrt;kid,b;Regierungsviertel vom Wasser", "Hackesche Höfe;sh,k,b;Jugendstil-Höfe und Läden", "Technikmuseum;kid,k;Flugzeuge und Lokomotiven",
+    "Charlottenburg;k,n;Schloss und Kurfürstendamm", "KaDeWe;sh,f;Feinkost im 6. Stock", "Wannsee & Pfaueninsel;n,s;Baden und Natur am Stadtrand"],
+  "Venedig": [
+    "Gallerie dell'Accademia;k;Venezianische Malerei", "Peggy Guggenheim Collection;k;Moderne Kunst am Canal Grande", "Cannaregio;f,a;Bacari und Cicchetti",
+    "Scala Contarini del Bovolo;k,b;Wendeltreppe mit Aussicht", "Torcello;k,n;Stille Insel mit Basilika", "Vaporetto Linie 1;kid,b;Canal Grande vom Wasser",
+    "Frari-Kirche;k;Tizians Assunta", "Fondaco dei Tedeschi Dachterrasse;b,sh;Blick auf die Rialtobrücke", "Cicchetti-Tour;f,a;Venezianische Häppchen", "Giudecca;n,f;Ruhige Insel mit Sicht auf San Marco"],
+  "Madrid": [
+    "Museo Reina Sofía;k;Picassos Guernica", "Thyssen-Bornemisza;k;Kunst von Gotik bis Pop-Art", "Templo de Debod;k,b;Ägyptischer Tempel zum Sonnenuntergang",
+    "La Latina & Tapas;f,a;Tapas-Bars am Sonntag", "El Rastro;sh;Grosser Flohmarkt am Sonntag", "Malasaña;a,sh;Szeneviertel mit Bars",
+    "Estadio Santiago Bernabéu;sp,kid;Stadion von Real Madrid", "Churros con chocolate;f,kid,b;Bei San Ginés", "Tagesausflug Segovia;k;Aquädukt und Alcázar", "Casa de Campo & Teleférico;n,kid;Seilbahn über den Park"],
+  "Lissabon": [
+    "Miradouro da Senhora do Monte;n,b;Schönster Aussichtspunkt", "Castelo de São Jorge;k,kid;Burg über der Altstadt", "Bairro Alto am Abend;a,f;Bars in engen Gassen",
+    "Time Out Market;f,b;Markthalle mit Ständen der besten Köche", "Gulbenkian-Museum;k,n;Kunst und Garten", "Pastéis de Belém;f,kid,b;Die berühmten Puddingtörtchen",
+    "MAAT & Uferpromenade;k,b;Architektur am Tejo", "Tram 28 & Graça;kid,b;Mit dem Tram durch die Hügel", "Azulejo-Museum;k;Kachelkunst", "Tagesausflug Arrábida;n,s;Badebuchten im Naturpark"],
+  "Amsterdam": [
+    "NEMO Science Museum;kid;Wissenschaft zum Mitmachen", "A'DAM Lookout;kid,b;Schaukel über dem Dach", "Albert-Cuyp-Markt;f,sh,b;Stroopwafels und Käse",
+    "Begijnhof;k,b;Stiller Innenhof", "De Negen Straatjes;sh,f;Neun kleine Einkaufsstrassen", "Artis Zoo;kid,n;Zoo mitten in der Stadt",
+    "Noord mit der Fähre;a,k;Kreativviertel jenseits des IJ", "Käsemarkt Edam oder Alkmaar;f,kid;Tagesausflug aufs Land", "Heineken Experience;a;Brauerei-Tour", "Keukenhof (Frühling);n;Tulpenfelder"],
+  "Prag": [
+    "Jüdisches Viertel Josefov;k;Synagogen und alter Friedhof", "Vyšehrad;k,n;Burgberg mit Aussicht", "Petřín-Hügel;n,kid;Aussichtsturm und Spiegellabyrinth",
+    "Kloster Strahov;k;Prachtvolle Bibliothek", "Wenzelsplatz;sh,b;Boulevard der Geschichte", "Letná-Park;n,a;Biergarten mit Blick", "Tanzendes Haus;k,b;Moderne Architektur",
+    "Tagesausflug Kutná Hora;k;Beinhaus und Barbarakirche", "Tschechisch kochen;f;Knödel und Gulasch"],
+  "Budapest": [
+    "Andrássy út & Heldenplatz;k,b;Prachtboulevard", "Stephansbasilika;k,b;Kuppel mit Aussicht", "Margareteninsel;n,kid,sp;Park mitten in der Donau",
+    "Zitadelle & Gellértberg;n,b;Blick über die Stadt", "Haus des Terrors;k;Museum der Diktaturen", "Jüdisches Viertel;k,a,f;Synagoge und Ruinenbars",
+    "Kindereisenbahn;kid,n;Von Kindern betrieben", "Rudas-Bad;w;Türkisches Bad mit Dachpool", "Langos & Strudel;f,b;Ungarische Klassiker"],
+  "München": [
+    "Pinakotheken;k;Alte und Neue Meister", "Olympiapark;sp,kid,n;Turm und Olympiastadion", "BMW Welt & Museum;kid,k;Autos und Technik",
+    "Residenz;k;Stadtschloss der Wittelsbacher", "Eisbachwelle;sp,b;Surfer mitten in der Stadt", "Augustiner-Biergarten;f,a;Bayerisch essen unter Kastanien",
+    "Tierpark Hellabrunn;kid,n;Zoo an der Isar", "Glockenbachviertel;a,f;Bars und Restaurants", "Tagesausflug Starnberger See;n,s;Baden und Schifffahrt"],
+  "Mailand": [
+    "Pinacoteca di Brera;k;Raffael und Caravaggio", "Brera am Abend;a,f;Aperitivo in Gassen", "Bosco Verticale & Porta Nuova;k,b;Moderne Architektur",
+    "Museo della Scienza;kid,k;Leonardos Maschinen", "Parco Sempione;n,kid;Park hinter dem Castello", "Quadrilatero della Moda;sh;Luxusmode",
+    "San Siro Tour;sp,kid;Stadion von Inter und Milan", "Risotto alla milanese;f;Kochkurs mit Mailänder Küche"],
+  "Athen": [
+    "Antike Agora;k;Marktplatz der alten Griechen", "Lykabettus;n,b;Aussicht zum Sonnenuntergang", "Archäologisches Nationalmuseum;k;Schätze der Antike",
+    "Anafiotika;k,b;Inselflair unter der Akropolis", "Psyrri am Abend;a,f;Tavernen und Bars", "Syntagma & Wachwechsel;k,kid,b;Evzonen vor dem Parlament",
+    "Tagesausflug Ägina;s,n;Insel mit Pistazien und Stränden", "Zentralmarkt Varvakios;f;Fisch, Gewürze und Oliven"],
+  "Istanbul": [
+    "Basilika-Zisterne;k,b;Unterirdischer Säulenwald", "Galataturm;k,b;Aussicht über das Goldene Horn", "Ägyptischer Basar;f,sh;Gewürze und Süssigkeiten",
+    "Süleymaniye-Moschee;k;Meisterwerk von Sinan", "Balat & Fener;k,f;Bunte Häuser und Cafés", "Prinzeninseln;n,kid;Ohne Autos, mit Velo",
+    "Istiklal-Strasse;sh,a;Einkaufsmeile mit Nostalgietram", "Dolmabahçe-Palast;k;Prunkvoller Sultanspalast"],
+  "New York": [
+    "9/11 Memorial & One World;k,b;Gedenkstätte und Aussicht", "MoMA;k;Moderne Kunst", "Times Square;sh,kid,b;Lichter und Leuchtreklamen",
+    "American Museum of Natural History;kid,k;Dinosaurier und Planetarium", "Staten Island Ferry;kid,b;Gratis an der Freiheitsstatue vorbei", "Chinatown & Little Italy;f;Dim Sum und Cannoli",
+    "Williamsburg;a,sh,f;Brooklyns Szeneviertel", "Grand Central Terminal;k,b;Bahnhofshalle mit Sternenhimmel", "Coney Island;kid,s;Strand und Rummelplatz", "Jazz in Harlem;a,k;Livemusik am Abend"],
+  "Zürich": [
+    "Kunsthaus;k;Grosse Kunstsammlung", "Lindenhof;n,b;Aussicht auf die Altstadt", "Zoo Zürich;kid,n;Masoala-Regenwald", "FIFA Museum;sp,kid;Fussball zum Erleben",
+    "Seebad Utoquai;s,b;Baden mitten in der Stadt", "Niederdorf am Abend;a,f;Bars und Fondue", "Rietberg-Museum;k,n;Kunst aus aller Welt im Park", "Felsenegg mit der Luftseilbahn;n,kid;Ausflug ab Adliswil"],
+  "Nizza": [
+    "Musée Matisse;k;Im Park von Cimiez", "Marché aux Fleurs;f,sh,b;Blumen und Socca", "Tagesausflug Villefranche;s,n;Bucht mit bunten Häusern",
+    "Promenade du Paillon;kid,n;Park mit Wasserspielen", "Socca & Pissaladière;f,b;Streetfood aus Nizza", "Musée Chagall;k;Biblische Botschaft"],
+};
+for (const [c, list] of Object.entries(MORE_SIGHTS)) if (CITIES[c]) CITIES[c].s.push(...list.filter(x => !CITIES[c].s.some(y => y.split(';')[0] === x.split(';')[0])));
 const IMAGES = {"Paris": {"file": "img/paris.jpg", "author": "Jorge Royan", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg"}, "Nizza": {"file": "img/nizza.jpg", "author": "Spike", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Nice_from_Castle_Hill_01.jpg"}, "Rom": {"file": "img/rom.jpg", "author": "Diliff", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg"}, "Florenz": {"file": "img/florenz.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Florence_Cathedral_seen_from_Piazzale_Michelangelo_night_dllu.jpg"}, "Venedig": {"file": "img/venedig.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Panorama_of_Canal_Grande_and_Ponte_di_Rialto,_Venice_-_September_2017.jpg"}, "Mailand": {"file": "img/mailand.jpg", "author": "Steffen Schmitz", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Milano,_Duomo_with_Milan_Cathedral_and_Galleria_Vittorio_Emanuele_II,_2016.jpg"}, "Barcelona": {"file": "img/barcelona.jpg", "author": "Alvesgaspar", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg"}, "Madrid": {"file": "img/madrid.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_Mayor_de_Madrid_-_01.jpg"}, "Sevilla": {"file": "img/sevilla.jpg", "author": "Carlos Delgado", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg"}, "Palma": {"file": "img/palma.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0 de", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Kathedrale_von_Palma_II.jpg"}, "Lissabon": {"file": "img/lissabon.jpg", "author": "Matti Blume", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Alfama,_Lisbon_(DSC03367).jpg"}, "Porto": {"file": "img/porto.jpg", "author": "Jakub Hałun", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Ribeira_from_Cais_de_Gaia,_20250605_1628_9890.jpg"}, "London": {"file": "img/london.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:London,_Tower_Bridge_--_2016_--_4676.jpg"}, "Edinburgh": {"file": "img/edinburgh.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_from_Esplanade_20211019.jpg"}, "Amsterdam": {"file": "img/amsterdam.jpg", "author": "Basile Morin", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_canal_houses_at_blue_hour_in_Damrak_Amsterdam_the_Netherlands.jpg"}, "Berlin": {"file": "img/berlin.jpg", "author": "Thomas Wolf, www.foto-tw.de", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Brandenburger_Tor_nachts.jpg"}, "Hamburg": {"file": "img/hamburg.jpg", "author": "Axel Tschentscher", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Elbphilharmonie_Eastside_View_With_Sandtorkai_Quay_Magellan_Terraces_Sandtorpark_2022-06-04_16-32.jpg"}, "Wien": {"file": "img/wien.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Schoenbrunn_Palace_as_seen_from_Neptune_Fountain,_September_2016.jpg"}, "Prag": {"file": "img/prag.jpg", "author": "DXR", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:North_view_of_Charles_Bridge_from_M%C3%A1nes%C5%AFv_most,_Prague_20160808_1.jpg"}, "Budapest": {"file": "img/budapest.jpg", "author": "Godot13", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:HUN-2015-Budapest-Hungarian_Parliament_(Budapest)_2015-02.jpg"}, "Kopenhagen": {"file": "img/kopenhagen.jpg", "author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Kopenhagen_(DK),_Nyhavn_--_2017_--_1711.jpg"}, "Zürich": {"file": "img/zuerich.jpg", "author": "Daniel Kraft", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_view_Quaibr%C3%BCcke_20200702.jpg"}, "Luzern": {"file": "img/luzern.jpg", "author": "Ikiwaner", "license": "CC BY-SA 3.0", "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/", "source": "https://commons.wikimedia.org/wiki/File:Luzern_Kapellbruecke.jpg"}, "Zermatt": {"file": "img/zermatt.jpg", "author": "Roy Egloff", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg"}, "Genf": {"file": "img/genf.jpg", "author": "John Samuel", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Jet_d%27eau,_Geneva.jpg"}, "Athen": {"file": "img/athen.jpg", "author": "A.Savin", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Attica_06-13_Athens_50_View_from_Philopappos_-_Acropolis_Hill.jpg"}, "Dubrovnik": {"file": "img/dubrovnik.jpg", "author": "kallerna", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dubrovnik_Old_Town_1.jpg"}, "Istanbul": {"file": "img/istanbul.jpg", "author": "Arild Vågen", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Mars_2013.jpg"}, "Tokio": {"file": "img/tokio.jpg", "author": "David Kernan", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg"}, "Dubai": {"file": "img/dubai.jpg", "author": "Sergei Gussev", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_Night_View_01.jpg"}, "München": {"file": "img/muenchen.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Frauenkirche_and_Neues_Rathaus_Munich_March_2013.JPG"}, "Interlaken": {"file": "img/interlaken.jpg", "author": "Andrew Bossi", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:5506_-_Iseltwald_-_Brienzersee.JPG"}, "New York": {"file": "img/new-york.jpg", "author": "Dllu", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg"}, "Siena": {"file": "img/siena.jpg", "author": "Perituss", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Piazza_del_Campo_2014_01.jpg"}, "Pisa": {"file": "img/pisa.jpg", "author": "PaestumPaestum", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Piazza_dei_Miracoli_(Pisa)_2023.jpg"}, "Lucca": {"file": "img/lucca.jpg", "author": "TeKappa", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Piazza_dell%27Anfiteatro_tramonto.jpg"}, "San Gimignano": {"file": "img/san-gimignano.jpg", "author": "Julian Lupyan", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:The_Towers_of_San_Gimignano_at_Sunset_from_the_Rocca_of_Montestaffoli.jpg"}, "Como": {"file": "img/como.jpg", "author": "Diego Delso", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:La_Punta,_Bellagio,_Lago_de_Como,_Italia,_2016-06-25,_DD_11.jpg"}, "Granada": {"file": "img/granada.jpg", "author": "Jebulon", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Patio_de_los_Arrayanes_detail_Alhambra_Granada_Spain.jpg"}, "Córdoba": {"file": "img/cordoba.jpg", "author": "Jose María Ligero Loarte", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Centro_Hist%C3%B3rico,_16.9_--_2023_--_C%C3%B3rdoba,_Espa%C3%B1a.jpg"}, "Girona": {"file": "img/girona.jpg", "author": "kallerna", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Girona_Onyar_4.jpg"}, "Sóller": {"file": "img/soller.jpg", "author": "Kritzolina", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_from_Pla%C3%A7a_de_Santa_Catarina_in_Port_de_S%C3%B3ller_08.jpg"}, "Inverness": {"file": "img/inverness.jpg", "author": "Eusebius", "license": "CC BY 3.0", "licenseUrl": "https://creativecommons.org/licenses/by/3.0", "source": "https://commons.wikimedia.org/wiki/File:The_Loch_Ness_and_Urquhart_castle.jpg"}, "Bath": {"file": "img/bath.jpg", "author": "Photograph by Mike Peel (www.mikepeel.net).", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Royal_Crescent,_Bath_2014_10.jpg"}, "Füssen": {"file": "img/fuessen.jpg", "author": "Wilfredor", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_2024-02.jpg"}, "Garmisch-Partenkirchen": {"file": "img/garmisch-partenkirchen.jpg", "author": "Dirk Vorderstraße", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Zugspitze_und_Eibsee_(10560430735).jpg"}, "Engelberg": {"file": "img/engelberg.jpg", "author": "Natan Flayer", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Engelberg-Titlis_cableway_wallpaper.JPG"}, "Split": {"file": "img/split.jpg", "author": "Bernard Gagnon", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:View_of_Diocletian%27s_Palace,_Split_01.jpg"}, "Hvar": {"file": "img/hvar.jpg", "author": "Shawabunga", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hvar_Town_-_Franciscan_Monastery.jpg"}, "Salzburg": {"file": "img/salzburg.jpg", "author": "Andreas Stiasny", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Festung_Hohensalzburg_von_Nordost.jpg"}, "Innsbruck": {"file": "img/innsbruck.jpg", "author": "Rikki Mitterer", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Innsbruck-old_town-01ESD.jpg"}, "Hallstatt": {"file": "img/hallstatt.jpg", "author": "C.Stadler/Bwag", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hallstatt_-_Zentrum_.JPG"}, "Kyoto": {"file": "img/kyoto.jpg", "author": "Basile Morin", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Four_ladies_wearing_a_yukata_in_front_of_the_North_Gate_of_Kiyomizu-dera_temple_Kyoto_Japan.jpg"}, "Osaka": {"file": "img/osaka.jpg", "author": "Martin Falbisoner", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_Outer_Moat_and_Osaka_Business_Park,_November_2016.jpg"}, "Santorini": {"file": "img/santorini.jpg", "author": "Giles Laurent", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg"}, "Verona": {"file": "img/verona.jpg", "author": "NorbertNagel", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Ponte_Pietra_over_the_Adige,_Verona_-_2026-09-12_-_01.jpg"}, "Cannes": {"file": "img/cannes.jpg", "author": "Miniwark", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Le_Suquet,_Cannes_P1010895.jpg"}, "Glasgow": {"file": "img/glasgow.jpg", "author": "瑞丽江的河水", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Kelvingrove_Art_Gallery_and_Museum_%26_Glasgow_University_-_aerial_-_2025-04-17.jpg"}, "Oxford": {"file": "img/oxford.jpg", "author": "Tejvan Pettinger", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Oxford_University,_Radcliffe_Camera,_a_Reading_room_of_Bodleian_library.jpg"}, "Antibes": {"file": "img/antibes.jpg", "author": "Abxbay", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Vieille_ville,_Antibes_remparts.jpg"}, "Lauterbrunnen": {"file": "img/lauterbrunnen.jpg", "author": "Noel Reynolds", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Lauterbrunnen_-_Staubbachfall.jpg"}, "Saas-Fee": {"file": "img/saas-fee.jpg", "author": "Daniel Reust", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Saas-Fee_Panorama.jpg"}, "Grindelwald": {"file": "img/grindelwald.jpg", "author": "Andrew Bossi", "license": "CC BY-SA 2.5", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5", "source": "https://commons.wikimedia.org/wiki/File:5032-5033b_-_Grindelwald_-_View_from_SYHA_Hostel.JPG"}, "Alcúdia": {"file": "img/alcudia.jpg", "author": "paul foster", "license": "CC BY 3.0", "licenseUrl": "https://creativecommons.org/licenses/by/3.0", "source": "https://commons.wikimedia.org/wiki/File:Alcudia_beach_park_-_panoramio.jpg"}, "Málaga": {"file": "img/malaga.jpg", "author": "Alphacosmos", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:M%C3%A1laga_skyline.jpg"}};
 
 // Länder / Regionen → Städte der Wissensbasis
@@ -949,6 +1053,7 @@ function defaultState() {
     marks: {},       // Schlüssel -> { s: 'done' | 'wait', d: Datum }
     own: [],         // eigene Aufgaben, Programmpunkte und Packsachen
     hiddenPack: [],
+    packOpen: [],      // aufgeklappte Gruppen der Packliste
     picks: [],       // selbst gewählte Programmpunkte { city, name, day }
     dropped: [],     // weggeklickte Vorschläge, kommen zuletzt
     workTimes: {},   // Tag -> { from, to } für Geschäftstermine
@@ -975,6 +1080,9 @@ function normTrip(st) {
   return st;
 }
 normTrip(state);
+// Nach Änderungen an den Vorschlägen den gespeicherten Plan neu berechnen (eigene Wahl bleibt)
+const PLAN_V = 2;
+if (state.planV !== PLAN_V) { state.plan = null; state.planV = PLAN_V; }
 // Name und Darstellung gelten für die App, nicht für die einzelne Reise
 const UI_KEY = 'ferienplaner.ui';
 const ui = { name: '', theme: 'auto' };
@@ -1060,7 +1168,7 @@ const SIGHT_RULES = [
 ];
 const NOT_SIGHT = /bahnhof|station|haltestelle|schule|gymnasium|universitat|hochschule|krankenhaus|klinik|spital|stadion|strasse|gasse|autobahn|bezirk|stadtteil|ortsteil|gemeinde|wahlkreis|flughafen|unternehmen|bank|hotel|botschaft|ministerium|gericht|friedhof|kraftwerk|fluss\b|bach\b|linie|verlag|zeitung|sender|verein|club|fabrik/;
 const sightsOnline = city => netOnce('s:' + norm(city), async () => {
-  const p = placeInfo(city) || await geocode(city); if (!p || p.none) return { list: [] };
+  const p = placeInfo(city) || coordsObj(city) || await geocode(city); if (!p || p.none) return { list: [] };
   const j = await wikiApi(`action=query&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=${Math.min(10000, radius(p) + 2000)}&ggslimit=60&prop=description`);
   const list = [];
   (j.query?.pages || []).forEach(pg => {
@@ -1102,8 +1210,9 @@ function coordsObj(city) { const c = coordsOf(city); return c ? { lat: c[0], lon
 // Unbekannte Orte im Hintergrund nachladen und den Vorschlag danach neu berechnen
 function fetchUnknown() {
   if (!netOn() || state.step !== 4 || !state.plan) return;
-  const todo = state.plan.stops.filter(st => st.unknown && !net.cache['s:' + norm(st.city)] && !failedRecently('s:' + norm(st.city)) && !net.busy.has('s:' + norm(st.city)));
-  todo.forEach(st => sightsOnline(st.city).then(r => { if (r?.list?.length) { state.plan = null; render(); toast(`Sehenswürdigkeiten für ${st.city} geladen`); } }));
+  const perDay = { entspannt: 2, ausgewogen: 3, intensiv: 4 }[state.prefs.pace] || 3;
+  const todo = state.plan.stops.filter(st => (st.unknown || (!st.ai && CITIES[st.city] && CITIES[st.city].s.length < st.nights * perDay)) && !net.cache['s:' + norm(st.city)] && !failedRecently('s:' + norm(st.city)) && !net.busy.has('s:' + norm(st.city)));
+  todo.forEach(st => sightsOnline(st.city).then(r => { if (r?.list?.length) { state.plan = null; render(); if (st.unknown) toast(`Sehenswürdigkeiten für ${st.city} geladen`); } }));
   state.plan.stops.filter(st => !imgFor(st.city) && !failedRecently('i:' + norm(st.city)) && !net.busy.has('i:' + norm(st.city)))
     .forEach(st => photoOnline(st.city).then(r => { if (r?.file) render(); }));
 }
@@ -1136,19 +1245,31 @@ function parseSight(raw, city, idx, generic) {
   const [name, tags, desc] = raw.split(';');
   return { id: `${city}#${generic ? 'g' : ''}${idx}`, name: generic ? `${name} ${city}` : name, query: generic ? `${city} ${name}` : `${name} ${city}`, tags: tags.split(','), desc, city };
 }
+// Bekannte Stadt: eigene Liste, dazu online gefundene und allgemeine Ideen, damit lange Aufenthalte gefüllt sind
+function knownSights(city) {
+  const own = CITIES[city].s.map((r, i) => parseSight(r, city, i, false));
+  const STOP = new Set(['della', 'delle', 'degli', 'dei', 'del', 'von', 'der', 'die', 'das', 'und', 'zu', 'san', 'santa', 'santo', 'piazza', 'ponte', 'palazzo', 'museo', 'museum', 'chiesa', 'kirche', 'platz', 'the', 'and', 'de', 'la', 'le', 'il']);
+  const sig = name => norm(name).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !STOP.has(w));
+  const words = new Set(own.flatMap(x => sig(x.name)));
+  const extra = netSights(city).filter(x => { const n = norm(x.name); return !own.some(o => norm(o.name).includes(n) || n.includes(norm(o.name))) && !sig(x.name).some(w => words.has(w)); })
+    .map((x, i) => ({ id: `${city}#o${i}`, name: x.name, query: `${x.name} ${city}`, tags: x.tags.split(','), desc: x.desc, city, wiki: x.wiki, extra: true }));
+  const beach = own.some(x => x.tags.includes('s'));
+  return own.concat(extra, GENERIC.map((r, i) => ({ ...parseSight(r, city, i, true), extra: true })).filter(x => !/^Top-Seh/.test(x.name) && (beach || !x.tags.includes('s'))));
+}
 function rankSights(city, unknown, s, rand, aiStop) {
   const ints = effectiveInterests(s), fam = isFamily(s);
   const list = aiStop
     ? aiStop.sights.map((x, i) => ({ id: `${city}#a${i}`, name: x.name, query: `${x.name} ${city}`, tags: x.tags, desc: x.desc, city }))
     : unknown ? (netSights(city).length ? netSights(city).map((x, i) => ({ id: `${city}#o${i}`, name: x.name, query: `${x.name} ${city}`, tags: x.tags.split(','), desc: x.desc, city, wiki: x.wiki }))
-      .concat(GENERIC.slice(0, 4).map((r, i) => parseSight(r, city, i, true))) : GENERIC.map((r, i) => parseSight(r, city, i, true))) : CITIES[city].s.map((r, i) => parseSight(r, city, i, false));
+      .concat(GENERIC.slice(0, 4).map((r, i) => parseSight(r, city, i, true))) : GENERIC.map((r, i) => parseSight(r, city, i, true))) : knownSights(city);
   return list.map((sg, i) => {
     let sc = -i * (aiStop ? 0.5 : 0.15) + (s.seed ? rand() * 1.6 : 0);
     sg.tags.forEach(t => { if (ints.includes(t)) sc += 2; });
     if (fam && sg.tags.includes('kid')) sc += 2.5;
     if (hasDog(s) && sg.tags.includes('n')) sc += 1.5;
     if (unknown && sg.tags.includes('s') && !ints.includes('s')) sc -= 3;
-    if (sg.id.includes('#g') && netSights(city).length) sc -= 4;
+    if (sg.id.includes('#g') && (netSights(city).length || !unknown)) sc -= 4;
+    if (sg.extra) sc -= sg.id.includes('#g') ? 4 : 2;
     return { ...sg, score: sc };
   }).filter(sg => !isAvoided(sg, s)).sort((a, b) => b.score - a.score);
 }
@@ -1703,34 +1824,139 @@ function tasksOf(s, plan, phase) {
   return out;
 }
 
-const PACK_GROUPS = { dok: 'Dokumente', kleid: 'Kleider', bad: 'Bad & Gesundheit', tech: 'Technik', extra: 'Für unterwegs', own: 'Eigene Sachen' };
+const PACK_GROUPS = { dok: ['🛂', 'Dokumente & Geld'], kleid: ['👕', 'Kleider & Schuhe'], bad: ['🪥', 'Bad & Gesundheit'], tech: ['🔌', 'Technik'], extra: ['🎒', 'Für unterwegs'],
+  aktiv: ['🥾', 'Strand, Berge & Sport'], kind: ['🧸', 'Für die Kinder'], hund: ['🐕', 'Für den Hund'], arbeit: ['💼', 'Für die Termine'], haus: ['🏠', 'Vor der Abreise zu Hause'], own: ['✏️', 'Eigene Sachen'] };
+const PLUG_G = new Set(['Grossbritannien', 'Irland', 'Malta', 'Zypern', 'Vereinigte Arabische Emirate', 'Hongkong', 'Singapur']), PLUG_A = new Set(['USA', 'Kanada', 'Japan', 'Mexiko']);
+const EURO = new Set(['Italien', 'Frankreich', 'Spanien', 'Portugal', 'Niederlande', 'Deutschland', 'Österreich', 'Griechenland', 'Kroatien', 'Irland', 'Belgien', 'Malta', 'Zypern', 'Slowenien', 'Finnland', 'Estland', 'Lettland', 'Litauen', 'Slowakei', 'Luxemburg', 'Monaco']);
 function packOf(s, plan) {
   const n = plan.stops.reduce((x, st) => x + st.nights, 0), p = s.prefs, ints = effectiveInterests(s), out = [];
   const add = (g, id, emoji, tint, title, line = '') => out.push({ key: 'pack:' + id, g, emoji, tint, title, line, open: ['openPack', id] });
   const drives = p.local.includes('mietwagen') || ['auto', 'faehre'].includes(s.travel.mode);
-  add('dok', 'pass', '🛂', 'lilac', 'Pass oder ID', 'Für alle Mitreisenden');
+  const flies = plan.days.some(d => d.items.some(i => i.type === 'travel' && i.mode === 'flug'));
+  const countries = [...new Set(plan.stops.map(st => st.country || CITIES[st.city]?.c).filter(Boolean))];
+  const far = plan.stops.some(st => CITIES[st.city]?.far), sd = startDate(s), month = sd ? sd.getMonth() + 1 : 0;
+  const lat = Math.max(...plan.stops.map(st => coordsOf(st.city)?.[0] ?? 45));
+  const cold = month && [11, 12, 1, 2, 3].includes(month) && lat > 38 && !countries.includes('Vereinigte Arabische Emirate');
+  const hot = (month && [6, 7, 8].includes(month)) || ints.includes('s') || countries.includes('Vereinigte Arabische Emirate');
+  const kids = s.trip.children, ages = childAges(s), people = persons(s), wash = n > 7;
+  const perP = people > 1 ? ' pro Person' : '';
+  // Dokumente & Geld
+  add('dok', 'pass', '🛂', 'lilac', 'Pass oder ID', people > 1 ? 'Für alle Mitreisenden, Gültigkeit prüfen' : 'Gültigkeit prüfen');
   add('dok', 'tickets', '🎟️', 'rose', 'Tickets und Buchungen', 'Auch offline speichern');
-  add('dok', 'karte', '💳', 'sky', 'Bankkarten und Bargeld');
-  add('dok', 'kk', '🏥', 'mint', 'Krankenkassenkarte');
-  if (drives) add('dok', 'ausweis', '🚗', 'sand', 'Führerausweis');
-  add('kleid', 'shirts', '👕', 'sky', 'Oberteile', `${Math.min(n + 1, 8)} Stück pro Person`);
-  add('kleid', 'hosen', '👖', 'lilac', 'Hosen oder Röcke', `${Math.min(Math.ceil(n / 3) + 1, 5)} Stück pro Person`);
-  add('kleid', 'waesche', '🧦', 'peach', 'Unterwäsche und Socken', `Für ${plural(Math.min(n + 1, 8), 'Tag', 'Tage')}`);
+  add('dok', 'karte', '💳', 'sky', 'Bankkarten', 'Mindestens zwei verschiedene');
+  const fx = countries.filter(c => !EURO.has(c) && c !== 'Schweiz');
+  add('dok', 'bargeld', '💶', 'sun', 'Bargeld', fx.length ? `Landeswährung für ${fx.join(', ')}` : countries.some(c => EURO.has(c)) ? 'Etwas Euro für den Anfang' : 'Etwas Bargeld für den Anfang');
+  add('dok', 'kk', '🏥', 'mint', 'Krankenkassenkarte', 'Mit Europäischer Krankenversicherungskarte auf der Rückseite');
+  add('dok', 'versicherung', '🛟', 'sea', 'Reiseversicherung', 'Police und Notfallnummer');
+  add('dok', 'kopien', '📱', 'gray', 'Kopien der Dokumente', 'Als Foto auf dem Handy');
+  add('dok', 'notfall', '☎️', 'rose', 'Notfallkontakte', 'Auf Papier und im Handy');
+  if (far) add('dok', 'visum', '🛃', 'lilac', 'Visum oder Einreiseerlaubnis', 'Früh prüfen, z. B. ESTA für die USA');
+  if (far) add('dok', 'impf', '💉', 'mint', 'Impfausweis');
+  if (drives) { add('dok', 'ausweis', '🚗', 'sand', 'Führerausweis'); add('dok', 'vignette', '🛣️', 'sand', 'Vignette und Mautbox', 'Je nach Land'); }
+  if (kids) add('dok', 'kinderpass', '🧒', 'peach', 'Ausweise der Kinder', 'Bei Reisen mit nur einem Elternteil: Einverständniserklärung');
+  if (hasDog(s)) add('dok', 'heimtier', '🐾', 'sand', 'Heimtierausweis', 'Mit gültiger Tollwutimpfung');
+  // Kleider & Schuhe
+  add('kleid', 'shirts', '👕', 'sky', 'Oberteile', `${Math.min(n + 1, wash ? 7 : 8)} Stück${perP}`);
+  add('kleid', 'hosen', '👖', 'lilac', 'Hosen oder Röcke', `${Math.min(Math.ceil(n / 3) + 1, 5)} Stück${perP}`);
+  add('kleid', 'waesche', '🧦', 'peach', 'Unterwäsche und Socken', `Für ${plural(Math.min(n + 1, 8), 'Tag', 'Tage')}${wash ? ', unterwegs waschen' : ''}`);
   add('kleid', 'pyjama', '🌙', 'sun', 'Pyjama');
-  add('kleid', 'jacke', '🧥', 'sand', 'Jacke oder Pullover');
-  add('kleid', 'schuhe', '👟', 'leaf', 'Bequeme Schuhe');
-  if (ints.includes('s') || ints.includes('w')) add('kleid', 'baden', '🩱', 'sea', 'Badesachen');
-  if (ints.includes('n') || ints.includes('sp')) add('kleid', 'wandern', '🥾', 'leaf', 'Wanderschuhe und Regenjacke');
-  if (isBusiness(s)) add('kleid', 'business', '👔', 'gray', 'Kleidung für Termine', plural(s.trip.workDays, 'Arbeitstag', 'Arbeitstage'));
-  add('bad', 'zahn', '🪥', 'mint', 'Zahnbürste und Necessaire');
-  add('bad', 'medi', '💊', 'rose', 'Persönliche Medikamente', 'Ins Handgepäck');
-  add('bad', 'sonne', '🧴', 'sun', 'Sonnencreme');
-  add('tech', 'kabel', '🔌', 'gray', 'Ladekabel und Powerbank');
-  add('tech', 'adapter', '🔋', 'sky', 'Reiseadapter', 'Je nach Land');
-  if (isBusiness(s)) add('tech', 'laptop', '💻', 'gray', 'Laptop und Unterlagen');
-  if (s.trip.children > 0) { add('extra', 'spiele', '🧸', 'peach', 'Kuscheltier und Spiele'); add('extra', 'snacks', '🍎', 'leaf', 'Snacks und Trinkflaschen'); }
-  if (p.special.includes('kinderwagen')) add('extra', 'wagen', '👶', 'rose', 'Kinderwagen');
-  if (hasDog(s)) add('extra', 'hund', '🐕', 'sand', 'Futter, Napf und Leine', 'Heimtierausweis nicht vergessen');
+  add('kleid', 'pulli', '🧶', 'sand', 'Pullover oder Fleece', 'Auch im Sommer für kühle Abende');
+  add('kleid', 'jacke', '🧥', 'sand', cold ? 'Warme Jacke' : 'Leichte Jacke');
+  add('kleid', 'regen', '☔', 'sky', 'Regenjacke oder Schirm');
+  add('kleid', 'schuhe', '👟', 'leaf', 'Bequeme Schuhe', 'Eingelaufen, für viele Schritte');
+  add('kleid', 'schuhe2', '👞', 'gray', 'Zweites Paar Schuhe');
+  if (p.budget === 'gehoben' || ints.includes('a') || isBusiness(s)) add('kleid', 'elegant', '👗', 'rose', 'Etwas Schickes', 'Für Restaurant, Oper oder Bar');
+  if (ints.includes('k') && plan.stops.some(st => /Rom|Vatikan|Istanbul|Athen|Sevilla|Granada|Kyoto/.test(st.city))) add('kleid', 'schultern', '🧣', 'lilac', 'Tuch für Kirchen und Tempel', 'Schultern und Knie bedeckt');
+  if (hot) { add('kleid', 'hut', '👒', 'sun', 'Sonnenhut oder Mütze'); add('kleid', 'sandalen', '🩴', 'sea', 'Sandalen oder Flip-Flops'); }
+  if (cold) { add('kleid', 'warm', '🧤', 'sky', 'Mütze, Schal und Handschuhe'); add('kleid', 'thermo', '🧦', 'lilac', 'Warme Unterwäsche'); }
+  add('kleid', 'brille', '🕶️', 'gray', 'Sonnenbrille');
+  add('kleid', 'waeschesack', '🧺', 'gray', 'Beutel für Schmutzwäsche');
+  // Bad & Gesundheit
+  add('bad', 'zahn', '🪥', 'mint', 'Zahnbürste und Zahnpasta');
+  add('bad', 'dusch', '🧴', 'sea', 'Duschmittel und Shampoo', 'Reisegrösse');
+  add('bad', 'deo', '🌸', 'rose', 'Deo');
+  add('bad', 'haar', '💇', 'peach', 'Kamm oder Haarbürste');
+  add('bad', 'rasur', '🪒', 'gray', 'Rasierzeug');
+  add('bad', 'hygiene', '🧻', 'lilac', 'Hygieneartikel');
+  add('bad', 'brille2', '👓', 'sky', 'Brille oder Kontaktlinsen', 'Mit Ersatz');
+  add('bad', 'medi', '💊', 'rose', 'Persönliche Medikamente', `Für ${plural(n + 3, 'Tag', 'Tage')}, ins Handgepäck`);
+  add('bad', 'apotheke', '🩹', 'mint', 'Reiseapotheke', 'Pflaster, Schmerzmittel, Desinfektion, Mittel gegen Durchfall');
+  add('bad', 'sonne', '☀️', 'sun', 'Sonnencreme', hot ? 'Hoher Schutz' : '');
+  if (hot) add('bad', 'aftersun', '🧴', 'peach', 'After-Sun');
+  if (hot || ints.includes('n') || far) add('bad', 'muecken', '🦟', 'leaf', 'Mückenschutz');
+  add('bad', 'lippen', '💋', 'rose', 'Lippenpflege');
+  add('bad', 'taschentuch', '🤧', 'gray', 'Taschentücher');
+  add('bad', 'desinfekt', '🧼', 'mint', 'Desinfektionsgel');
+  add('bad', 'ohren', '😴', 'lilac', 'Ohrstöpsel und Schlafmaske');
+  // Technik
+  add('tech', 'handy', '📱', 'sky', 'Handy und Ladekabel');
+  add('tech', 'powerbank', '🔋', 'leaf', 'Powerbank', flies ? 'Nur im Handgepäck' : '');
+  const plugs = countries.filter(c => PLUG_G.has(c) || PLUG_A.has(c));
+  add('tech', 'adapter', '🔌', 'gray', 'Reiseadapter', plugs.length ? `Nötig für ${plugs.join(', ')}` : 'Für Schweizer Stecker mit drei Polen');
+  add('tech', 'mehrfach', '🔀', 'sand', 'Mehrfachstecker');
+  add('tech', 'kopfhoerer', '🎧', 'lilac', 'Kopfhörer');
+  add('tech', 'offline', '🗺️', 'sea', 'Offline-Karten und Apps laden', 'Stadtpläne, Übersetzer, ÖV-App');
+  add('tech', 'roaming', '📶', 'sky', 'Roaming oder eSIM prüfen', countries.some(c => !EURO.has(c) && c !== 'Schweiz') ? 'Ausserhalb der EU oft teuer' : '');
+  if (ints.includes('k') || ints.includes('n')) add('tech', 'kamera', '📷', 'peach', 'Kamera und Speicherkarte');
+  add('tech', 'buch', '📚', 'rose', 'Buch oder E-Reader');
+  if (drives) add('tech', 'autohalter', '🚙', 'sand', 'Handyhalterung und Autoladekabel');
+  // Für unterwegs
+  add('extra', 'rucksack', '🎒', 'leaf', 'Tagesrucksack');
+  add('extra', 'flasche', '🚰', 'sea', 'Trinkflasche', flies ? 'Leer durch die Sicherheitskontrolle' : '');
+  add('extra', 'snack', '🥨', 'sun', 'Snacks für die Reise');
+  if (flies) { add('extra', 'fluessig', '🧪', 'sky', 'Beutel für Flüssigkeiten', 'Max. 100 ml pro Behälter'); add('extra', 'kissen', '💤', 'lilac', 'Reisekissen'); }
+  add('extra', 'schloss', '🔒', 'gray', 'Kofferschloss');
+  add('extra', 'tasche', '🛍️', 'rose', 'Faltbare Einkaufstasche');
+  add('extra', 'stift', '🖊️', 'gray', 'Kugelschreiber', 'Für Formulare');
+  if (drives) add('extra', 'warnweste', '🦺', 'sun', 'Warnwesten und Pannendreieck', 'Für alle im Auto');
+  // Strand, Berge & Sport
+  if (ints.includes('s') || ints.includes('w')) { add('aktiv', 'baden', '🩱', 'sea', 'Badesachen', '2 Stück zum Wechseln'); add('aktiv', 'strandtuch', '🏖️', 'sun', 'Strandtuch'); add('aktiv', 'strandtasche', '👜', 'peach', 'Strandtasche'); }
+  if (ints.includes('s')) { add('aktiv', 'schnorchel', '🤿', 'sea', 'Schnorchel und Taucherbrille'); add('aktiv', 'wasserschuhe', '🩴', 'sky', 'Badeschuhe', 'Für Steinstrände'); add('aktiv', 'wasserdicht', '📦', 'gray', 'Wasserdichte Handyhülle'); }
+  if (ints.includes('n')) { add('aktiv', 'wandern', '🥾', 'leaf', 'Wanderschuhe'); add('aktiv', 'wanderrucksack', '🎒', 'sand', 'Rucksack mit Regenschutz'); add('aktiv', 'stoecke', '🦯', 'gray', 'Wanderstöcke'); add('aktiv', 'stirnlampe', '🔦', 'sun', 'Stirnlampe'); }
+  if (ints.includes('sp')) { add('aktiv', 'sport', '🏃', 'leaf', 'Sportkleider und Turnschuhe'); add('aktiv', 'velohelm', '🚴', 'sky', 'Velohelm', 'Wenn ihr Velos mietet'); }
+  if (ints.includes('w')) add('aktiv', 'bademantel', '🧖', 'mint', 'Bademantel und Badeschlappen', 'Für Spa und Therme');
+  // Kinder
+  if (kids) {
+    add('kind', 'kuschel', '🧸', 'peach', 'Kuscheltier', 'Das Lieblingsstück');
+    add('kind', 'spiele', '🎲', 'sun', 'Spiele und Bücher für unterwegs');
+    add('kind', 'tablet', '📺', 'sky', 'Tablet mit Filmen und Kopfhörern', 'Vorher herunterladen');
+    add('kind', 'ksnacks', '🍎', 'leaf', 'Snacks und Trinkflaschen');
+    add('kind', 'kapotheke', '🌡️', 'rose', 'Fiebermittel und Thermometer für Kinder');
+    add('kind', 'ksonne', '🧢', 'sun', 'Sonnenhut und Kindersonnencreme');
+    add('kind', 'wechsel', '👚', 'lilac', 'Wechselkleider im Handgepäck');
+    if (ages.some(a => a < 3)) { add('kind', 'windeln', '🧷', 'mint', 'Windeln und Feuchttücher', 'Für die ersten Tage'); add('kind', 'schoppen', '🍼', 'peach', 'Schoppen und Babynahrung'); }
+    if (drives) add('kind', 'kindersitz', '💺', 'sand', 'Kindersitz');
+    if (p.special.includes('kinderwagen') || ages.some(a => a < 4)) add('kind', 'wagen', '👶', 'rose', 'Kinderwagen oder Trage');
+    if (ints.includes('s')) add('kind', 'schwimm', '🛟', 'sea', 'Schwimmflügeli und Sandspielzeug');
+  }
+  // Hund
+  if (hasDog(s)) {
+    add('hund', 'futter', '🦴', 'sand', 'Futter', `Für ${plural(n + 2, 'Tag', 'Tage')}`);
+    add('hund', 'napf', '🥣', 'peach', 'Napf für Futter und Wasser', 'Faltbar für unterwegs');
+    add('hund', 'leine', '🦮', 'leaf', 'Leine, Halsband und Marke');
+    add('hund', 'kotsack', '🛍️', 'gray', 'Kotsäcke');
+    add('hund', 'decke', '🛏️', 'lilac', 'Decke oder Hundebett');
+    add('hund', 'spielzeug', '🎾', 'sun', 'Spielzeug');
+    add('hund', 'zecken', '🕷️', 'mint', 'Zeckenschutz und Medikamente');
+    if (flies) add('hund', 'box', '📦', 'sky', 'Transportbox', 'Masse der Airline prüfen');
+    if (ints.includes('s')) add('hund', 'maulkorb', '😷', 'gray', 'Maulkorb', 'In manchen Ländern im ÖV Pflicht');
+  }
+  // Termine
+  if (isBusiness(s)) {
+    add('arbeit', 'business', '👔', 'gray', 'Kleidung für Termine', plural(s.trip.workDays, 'Termintag', 'Termintage'));
+    add('arbeit', 'laptop', '💻', 'gray', 'Laptop und Ladegerät');
+    add('arbeit', 'unterlagen', '📁', 'lilac', 'Unterlagen und Präsentation', 'Auch auf USB-Stick oder in der Cloud');
+    add('arbeit', 'visitenkarten', '📇', 'sky', 'Visitenkarten');
+    add('arbeit', 'abwesend', '📧', 'mint', 'Abwesenheitsnotiz einrichten');
+  }
+  // Zu Hause
+  add('haus', 'pflanzen', '🪴', 'leaf', 'Pflanzen giessen lassen');
+  add('haus', 'post', '📬', 'sun', 'Briefkasten leeren lassen');
+  add('haus', 'kuehlschrank', '🧊', 'sky', 'Kühlschrank leeren');
+  add('haus', 'abfall', '🗑️', 'gray', 'Abfall entsorgen');
+  add('haus', 'fenster', '🪟', 'sea', 'Fenster schliessen, Geräte aus');
+  add('haus', 'heizung', '🌡️', 'peach', 'Heizung herunterdrehen');
+  add('haus', 'schluessel', '🔑', 'sand', 'Wohnungsschlüssel mitnehmen', 'Ersatzschlüssel bei Nachbarn');
   return out.filter(x => !state.hiddenPack.includes(x.key)).concat(ownCards('pack').map(c => ({ ...c, g: 'own' })));
 }
 
@@ -2006,10 +2232,11 @@ function renderPack() {
   return `<header class="page-head"><h1>Packliste 🧳</h1><p>${done} von ${list.length} eingepackt</p></header>
     <div class="bar" role="progressbar" aria-label="Eingepackt" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${done}"><i style="width:${list.length ? 100 * done / list.length : 0}%"></i></div>
     ${list.length && done === list.length ? `<div style="height:16px"></div>${partyHTML('🧳', 'Alles eingepackt!', 'Der Koffer kann zu.')}` : ''}
-    ${Object.entries(PACK_GROUPS).map(([g, label]) => {
+    <div class="pack-tools"><button type="button" class="link" data-action="packAll" data-value="open">Alle aufklappen</button><button type="button" class="link" data-action="packAll" data-value="close">Alle zuklappen</button></div>
+    ${Object.entries(PACK_GROUPS).map(([g, [emoji, label]]) => {
       const cards = list.filter(c => c.g === g); if (!cards.length) return '';
-      const left = cards.filter(c => !isDone(c)).length;
-      return `<div class="sec">${label}<span class="pill">${left ? `${left} offen` : 'fertig'}</span></div>${cards.map(cardHTML).join('')}`;
+      const left = cards.filter(c => !isDone(c)).length, open = (s.packOpen || []).includes(g);
+      return `<details class="pack-group" data-group="${g}" ${open ? 'open' : ''}><summary><span class="pg-emoji" aria-hidden="true">${emoji}</span><span class="pg-title">${label}</span><span class="pill">${left ? `${left} offen` : 'fertig ✓'}</span></summary><div class="pg-body">${cards.map(cardHTML).join('')}</div></details>`;
     }).join('')}
     ${s.hiddenPack.length ? `<button type="button" class="link" data-action="packRestore">Entfernte Sachen zurückholen (${s.hiddenPack.length})</button>` : ''}`;
 }
@@ -2742,6 +2969,7 @@ const actions = {
     state.own = state.own.filter(x => x.id !== id); delete state.marks['own:' + id]; ownDraft = null; closeSheet(); render(); toast('Gelöscht');
   },
   packHide(key) { if (!state.hiddenPack.includes(key)) state.hiddenPack.push(key); closeSheet(); render(); },
+  packAll(v) { state.packOpen = v === 'open' ? Object.keys(PACK_GROUPS) : []; render(); },
   packRestore() { state.hiddenPack = []; render(); },
   addSight(id) {
     const d = state.plan.days[state.day], sg = state.plan.stops[d.stop].pool.find(p => p.id === id); if (!sg) return;
@@ -2918,7 +3146,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const el = e.target;
-  if (el.dataset.work) { const [d, k] = el.dataset.work.split(':'); (state.workTimes[d] ||= {})[k] = el.value; render(); return; }
+  if (el.dataset.work) { const [d, k] = el.dataset.work.split(':'); (state.workTimes[d] ||= {})[k] = el.value; renderAfterPicker(el); return; }
   if (el.id === 'photoInput') {
     const file = el.files[0]; el.value = ''; if (!file) return;
     try { const id = newId(); await photos.put(id, await shrink(file)); newOwn(KIND[state.tab], { photo: id }); }
@@ -2933,9 +3161,20 @@ document.addEventListener('change', async e => {
   if (b === 'travel.from') { state.travel.mode = ''; state.travel.airport = ''; if (el.value.trim() && !coordsOf(el.value)) geocode(el.value.trim()).then(r => { if (r && !r.none) render(); }); }
   changed(b);
   save();
-  if (el.dataset.rerender) renderSoon();
+  if (el.dataset.rerender) renderAfterPicker(el);
 });
+// Datums- und Zeitauswahl (v. a. iPhone) erst nach dem Schliessen neu zeichnen, sonst klappt sie sofort zu
+function renderAfterPicker(el) {
+  if ((el.type === 'date' || el.type === 'time') && document.activeElement === el) { if (!el.dataset.waiting) { el.dataset.waiting = '1'; el.addEventListener('blur', () => renderSoon(), { once: true }); } }
+  else renderSoon();
+}
 // Erst nach dem laufenden Tippen neu zeichnen, sonst geht der Klick auf „Weiter“ verloren
+// Klappmenüs der Packliste merken
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches?.('details.pack-group')) return;
+  const g = d.dataset.group, set = new Set(state.packOpen || []);
+  d.open ? set.add(g) : set.delete(g); state.packOpen = [...set]; save();
+}, true);
 let pointerDown = false;
 addEventListener('pointerdown', () => { pointerDown = true; }, true);
 ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { pointerDown = false; }, true));
