@@ -3,22 +3,34 @@
 Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos (`img/`).
 
 - **Web-App (online, installierbar):** https://paci1-fun.github.io/ferienplaner/ – wird bei jedem Push auf `main` automatisch aktualisiert
-- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 10)
+- **Veröffentlicht (mit KI):** https://claude.ai/artifact/Bi5mjKKfLcjSDUYD4VipRa (privat, Version 11)
 - **Lokal:** `index.html` im Browser öffnen – funktioniert ohne Server, aber ohne KI.
 
 ## Funktionen (Stand 22.12.2026)
 
 **Reiseideen:** mehrere Ideen nebeneinander sammeln („Meine Reiseideen“, erreichbar oben im Reise-Tab und unter Mehr): neue Idee anlegen (die bisherige bleibt), öffnen, als Vorlage kopieren, löschen. Gespeichert unter `ferienplaner.trips.v1`; die Beispielreise wird nicht gespeichert
 
+**Mitreisende:** genau eine Wahl (allein, als Paar, Familie mit Kindern, Freunde, Kollegen), dazu „Mit Hund“. Allein und als Paar ohne Kinder; Kinder führen zu „Familie mit Kindern“
+
+**Abflughafen:** die nächsten Flughäfen ab dem Abreiseort (mit Distanz, mindestens ein grosser) per Klick wählbar; keine erfundenen Flughäfen
+
+**Geschäftsreise:** verplante Zeit von–bis (für alle Termintage, pro Tag änderbar); danach „Frei bis zum Abendessen“ mit 3–4 Ideen, die zeitlich noch passen
+
+**Abendessen:** Standard 19:00, früher oder später wählbar; Küche (italienisch, französisch, asiatisch …) wählen; Restaurantauswahl und Hotelauswahl nach Preisklasse aus OpenStreetMap, dazu Suchlinks
+
+**Orte online:** Orte, die nicht in der App gespeichert sind, werden online gesucht (Open-Meteo für die Lage, Wikipedia für Sehenswürdigkeiten, Wikidata/Wikimedia Commons für freie Fotos mit Lizenz, OpenStreetMap/Overpass für Hotels und Restaurants). Zwischenspeicher `ferienplaner.orte.v1`; abschaltbar unter Mehr → Hilfe und Datenschutz
+
+**Datenschutz:** „Hilfe und Datenschutz“ unter Mehr und auf der Startseite: was gespeichert wird, wohin sich die App verbindet, „Alle Daten löschen“
+
 **Einstieg:** Willkommen mit Beispielreise, danach vier Schritte mit je einer Frage (Ziel, Mitreisende, Zeit & Anreise, Vorlieben). Nach dem Ziel geht es jederzeit „Direkt zum Vorschlag“; Datum und Abreiseort lassen sich nachtragen.
 
 **Vier Tabs**
 - **Reise:** Kopfkarte, Route mit grossen Fotos, „Vorschlag anpassen“ direkt sichtbar (Tempo, Budget, Nächte, neue Ideen), darunter „Wenn’s konkret wird“: Checkliste (Fahrten, Unterkünfte, Pass, Packen) mit „Erledigt“ und „In Abklärung“; unterwegs das Programm von heute
-- **Programm:** Tag für Tag mit Foto der Station; Antippen zeigt Links, Verbindungen und Alternativen. Selbst gewählte Programmpunkte („Deine Wahl“) bleiben beim Anpassen und bei neuen Ideen erhalten, auf ihrem Tag
+- **Programm:** Tag für Tag, Foto am ersten Tag jeder Station; „Anderer Vorschlag“ zeigt 3–4 Alternativen; Antippen zeigt Links, Verbindungen und Alternativen. Selbst gewählte Programmpunkte („Deine Wahl“) bleiben beim Anpassen und bei neuen Ideen erhalten, auf ihrem Tag
 - **Packliste:** passend zu Dauer, Ferienart, Kindern, Hund und Arbeitstagen
 - **Mehr:** Angaben bearbeiten, Vorschlag anpassen, Verbindungen, Unterkünfte, Kosten, Plattformen, Reiseplan teilen, Name, hell/dunkel
 
-**„+“** ergänzt je nach Tab Aufgaben, Programmpunkte oder Packsachen: per Foto, aus einer Liste oder selbst eingegeben. Fotos bleiben auf dem Gerät (IndexedDB).
+**„+“** ergänzt je nach Tab Aufgaben, Programmpunkte oder Packsachen: per Foto, aus einer Liste oder selbst eingegeben; dazu „Weitere Reise zusammenstellen“ und „Meine Reiseideen“. Fotos bleiben auf dem Gerät (IndexedDB).
 
 **Vorschlag anpassen:** Tempo, Budget, Interessen, Nächte pro Station, Stationen hinzufügen/weglassen, neue Ideen; Anbieter überall ausblendbar. KI-Plan und Anpassungen per Freitext über Claude nur in der veröffentlichten Version (Capability `sample`)
 
