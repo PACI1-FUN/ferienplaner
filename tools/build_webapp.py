@@ -10,24 +10,23 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'webapp')
-THEME = '#2a1a3b'
+THEME = '#F7F8FA'   # Statusleiste (hell); die App passt sie im dunklen Modus an
+SPLASH = '#121315'  # Startbild
 
 
 def render_icons(dst):
-    """App-Icons aus assets/icon.svg rendern (macOS: qlmanage + sips)."""
-    svg = os.path.join(ROOT, 'assets', 'icon.svg')
-    with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(['qlmanage', '-t', '-s', '512', '-o', tmp, svg], check=True, capture_output=True)
-        big = os.path.join(tmp, 'icon.svg.png')
-        for name, size in [('icon-512.png', 512), ('icon-192.png', 192), ('apple-touch-icon.png', 180), ('favicon-32.png', 32)]:
-            target = os.path.join(dst, name)
-            shutil.copy(big, target)
-            if size != 512:
-                subprocess.run(['sips', '-z', str(size), str(size), target], check=True, capture_output=True)
+    """App-Icons aus assets/icon-1024.png verkleinern (macOS: sips, sonst Pillow)."""
+    big = os.path.join(ROOT, 'assets', 'icon-1024.png')
+    for name, size in [('icon-512.png', 512), ('icon-192.png', 192), ('apple-touch-icon.png', 180), ('favicon-32.png', 32)]:
+        target = os.path.join(dst, name)
+        if shutil.which('sips'):
+            subprocess.run(['sips', '-z', str(size), str(size), big, '--out', target], check=True, capture_output=True)
+        else:
+            from PIL import Image
+            Image.open(big).convert('RGB').resize((size, size), Image.LANCZOS).save(target)
 
 
 def main():
@@ -37,14 +36,9 @@ def main():
 <meta name="theme-color" content="{THEME}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ferienplaner">
 <meta name="description" content="Ferien planen: Ziel, Reiseart, Anreise und Wünsche – mit Tagesplan und Links zu Booking.com, GetYourGuide, Uber und mehr.">
-<style>
-/* Installierte App: Inhalt unter Statusleiste/Notch freihalten, Band dahinter einfärben */
-:root {{ padding-top: env(safe-area-inset-top, 0px); }}
-body::before {{ content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: {THEME}; z-index: 30; }}
-</style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 '''
@@ -57,13 +51,14 @@ body::before {{ content: ""; position: fixed; inset: 0 0 auto; height: env(safe-
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(html)
     shutil.copytree(os.path.join(ROOT, 'img'), os.path.join(OUT, 'img'))
     shutil.copytree(os.path.join(ROOT, 'vendor'), os.path.join(OUT, 'vendor'))
+    shutil.copytree(os.path.join(ROOT, 'fonts'), os.path.join(OUT, 'fonts'))
     render_icons(OUT)
 
     manifest = {
         'name': 'Ferienplaner', 'short_name': 'Ferienplaner', 'lang': 'de',
         'description': 'Ferien Schritt für Schritt planen – Reiseziel, Anreise, Unterkunft und Programm.',
         'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
-        'background_color': THEME, 'theme_color': THEME,
+        'background_color': SPLASH, 'theme_color': THEME,
         'icons': [
             {'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
             {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
@@ -74,17 +69,20 @@ body::before {{ content: ""; position: fixed; inset: 0 0 auto; height: env(safe-
 
     files = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'vendor/jspdf.umd.min.js']
     files += ['img/' + f for f in sorted(os.listdir(os.path.join(OUT, 'img'))) if f.endswith('.jpg')]
-    version = hashlib.sha1(html.encode('utf-8')).hexdigest()[:10]
+    files += ['fonts/' + f for f in sorted(os.listdir(os.path.join(OUT, 'fonts'))) if f.endswith('.woff2')]
+    digest = hashlib.sha1()
+    for f in files[1:]:
+        digest.update(open(os.path.join(OUT, f), 'rb').read())
+    version = digest.hexdigest()[:10]
     sw = f'''// Service Worker: App offline verfügbar machen. Version ändert sich bei jedem Build.
 const CACHE = 'ferienplaner-{version}';
-const FONT_CACHE = 'ferienplaner-fonts';
 const PRECACHE = {json.dumps(files)};
 
 self.addEventListener('install', e => {{
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 }});
 self.addEventListener('activate', e => {{
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FONT_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('ferienplaner-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 }});
 self.addEventListener('fetch', e => {{
   const req = e.request;
@@ -94,14 +92,6 @@ self.addEventListener('fetch', e => {{
   if (req.mode === 'navigate') {{
     e.respondWith(fetch(req).then(r => {{ const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); return r; }})
       .catch(() => caches.match('index.html')));
-    return;
-  }}
-  // Schriften von Google Fonts: Cache, im Hintergrund auffrischen
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {{
-    e.respondWith(caches.open(FONT_CACHE).then(c => c.match(req).then(hit => {{
-      const net = fetch(req).then(r => {{ c.put(req, r.clone()); return r; }}).catch(() => hit);
-      return hit || net;
-    }})));
     return;
   }}
   // Eigene Dateien: Cache zuerst
