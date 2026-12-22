@@ -8,11 +8,13 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 
 ## Funktionen (Stand 22.12.2026)
 
+**Reiseideen:** mehrere Ideen nebeneinander sammeln („Meine Reiseideen“, erreichbar oben im Reise-Tab und unter Mehr): neue Idee anlegen (die bisherige bleibt), öffnen, als Vorlage kopieren, löschen. Gespeichert unter `ferienplaner.trips.v1`; die Beispielreise wird nicht gespeichert
+
 **Einstieg:** Willkommen mit Beispielreise, danach vier Schritte mit je einer Frage (Ziel, Mitreisende, Zeit & Anreise, Vorlieben). Nach dem Ziel geht es jederzeit „Direkt zum Vorschlag“; Datum und Abreiseort lassen sich nachtragen.
 
 **Vier Tabs**
-- **Reise:** Countdown, Checkliste vor der Reise (Fahrten, Unterkünfte, Pass, Packen) mit „Erledigt“ und „In Abklärung“, Route mit Fotos; unterwegs das Programm von heute
-- **Programm:** Tag für Tag zum Abhaken; Antippen zeigt Links, Verbindungen und Alternativen
+- **Reise:** Kopfkarte, Route mit grossen Fotos, „Vorschlag anpassen“ direkt sichtbar (Tempo, Budget, Nächte, neue Ideen), darunter „Wenn’s konkret wird“: Checkliste (Fahrten, Unterkünfte, Pass, Packen) mit „Erledigt“ und „In Abklärung“; unterwegs das Programm von heute
+- **Programm:** Tag für Tag mit Foto der Station; Antippen zeigt Links, Verbindungen und Alternativen. Selbst gewählte Programmpunkte („Deine Wahl“) bleiben beim Anpassen und bei neuen Ideen erhalten, auf ihrem Tag
 - **Packliste:** passend zu Dauer, Ferienart, Kindern, Hund und Arbeitstagen
 - **Mehr:** Angaben bearbeiten, Vorschlag anpassen, Verbindungen, Unterkünfte, Kosten, Plattformen, Reiseplan teilen, Name, hell/dunkel
 

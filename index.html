@@ -95,6 +95,22 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance
 .party h2 { font-size: 26px; }
 .party p { font-weight: 700; color: var(--hero-sub); margin-top: 4px; }
 .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.places.big { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.places.big .img, .places.big .ph { aspect-ratio: 16 / 9; }
+.places.big .cap b { font: 600 18px/1.25 var(--font-head); }
+.day-photo { border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); margin: 4px 0 6px; position: relative; }
+.day-photo .img, .day-photo .ph { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; display: block; }
+.day-photo .credit { position: absolute; right: 0; bottom: 0; background: rgba(0,0,0,.55); color: #fff; padding: 3px 8px; border-top-left-radius: 10px; font-size: 11px; }
+.day-photo .credit a { color: #fff; }
+.tile img.cityimg { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+.page-head .ideas-link { background: none; border: 0; padding: 4px 0; font: 700 15px var(--font-body); color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.refine-box { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 14px; }
+.refine-box h3 { margin: 12px 2px 8px; font: 600 15px var(--font-head); }
+.refine-box h3:first-child { margin-top: 0; }
+.refine-box .seg { box-shadow: none; background: var(--chip); }
+.refine-box .count { box-shadow: none; background: var(--chip); margin-bottom: 8px; }
+.refine-box .count .round { background: var(--card); }
+.refine-box .stack { margin-top: 12px; }
 .place { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
 .place .img, .place .ph, .banner .img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
 .ph { display: grid; place-items: center; font: 600 28px var(--font-head); background: var(--t-sea); }
@@ -899,6 +915,8 @@ function defaultState() {
     marks: {},       // Schlüssel -> { s: 'done' | 'wait', d: Datum }
     own: [],         // eigene Aufgaben, Programmpunkte und Packsachen
     hiddenPack: [],
+    picks: [],       // selbst gewählte Programmpunkte { city, name, day }
+    dropped: [],     // weggeklickte Vorschläge, kommen zuletzt
   };
 }
 let state = defaultState(), rawState = null;
@@ -916,7 +934,32 @@ const ui = { name: '', theme: 'auto' };
 try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) || '{}')); } catch { /* ignore */ }
 function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* ignore */ } }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ } }
+if (!state.id) state.id = newId();
+/* Mehrere Reiseideen: jede Idee wird zusätzlich in der Ideenliste gespeichert */
+const TRIPS_KEY = 'ferienplaner.trips.v1';
+function loadTrips() { try { const t = JSON.parse(localStorage.getItem(TRIPS_KEY) || '[]'); return Array.isArray(t) ? t : []; } catch { return []; } }
+function saveTrips(t) { try { localStorage.setItem(TRIPS_KEY, JSON.stringify(t)); } catch { toast('Speicher voll – lösche eine Reiseidee'); } }
+const ideaName = st => st.dest.items.length ? st.dest.items.map(x => x.name).join(' & ') : 'Neue Reiseidee';
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+  if (state.example || !state.dest.items.length) return;
+  const trips = loadTrips(), i = trips.findIndex(t => t.id === state.id);
+  const entry = { id: state.id, name: ideaName(state), updated: Date.now(), state: { ...state, plan: null } };
+  if (i >= 0) trips[i] = entry; else trips.unshift(entry);
+  saveTrips(trips);
+}
+function fromSaved(raw) {
+  const st = defaultState();
+  for (const [k, v] of Object.entries(raw || {})) {
+    const def = st[k], nested = def && typeof def === 'object' && !Array.isArray(def) && v && typeof v === 'object';
+    if (v == null && def != null) continue;
+    st[k] = nested ? { ...def, ...v } : v;
+  }
+  if (!st.id) st.id = newId();
+  return st;
+}
+const freshState = () => ({ ...defaultState(), id: newId(), started: true });
+let showIdeas = false;
 function invalidate() { state.plan = null; if (state.overrides) state.overrides.nights = {}; }
 
 function getPath(obj, path) { return path.split('.').reduce((o, k) => o?.[k], obj); }
@@ -1092,7 +1135,7 @@ function generatePlan(s) {
 
   plan.stops = stops.map(st => {
     const aiStop = st.ai ? s.ai.stops.find(x => x.city === st.city) : null;
-    return { ...st, pool: rankSights(st.city, st.unknown, s, rand, aiStop), restaurants: aiStop?.restaurants || [] };
+    return { ...st, pool: orderPool(st.city, rankSights(st.city, st.unknown, s, rand, aiStop), s), restaurants: aiStop?.restaurants || [] };
   });
   const restCount = {};
   const take = (si, preferBiz) => {
@@ -1147,7 +1190,56 @@ function generatePlan(s) {
     plan.days.push({ kind: 'departure', stop: lastSi, items });
   }
   plan.uid = uid;
+  placePicks(plan, s);
   return plan;
+}
+/* Selbst gewählte Programmpunkte: zuerst einplanen und auf den gewählten Tag legen */
+const pickKey = (city, name) => norm(city) + '|' + norm(name);
+function orderPool(city, pool, s) {
+  const picks = (s.picks || []).filter(p => norm(p.city) === norm(city) && !s.excludedSights.includes(p.name));
+  const dropped = new Set((s.dropped || []).map(d => pickKey(d.city, d.name)));
+  const byName = new Map(pool.map(p => [norm(p.name), p]));
+  const front = picks.map(p => byName.get(norm(p.name))).filter(Boolean);
+  const ids = new Set(front.map(p => p.id)), rest = pool.filter(p => !ids.has(p.id));
+  return [...front, ...rest.filter(p => !dropped.has(pickKey(city, p.name))), ...rest.filter(p => dropped.has(pickKey(city, p.name)))];
+}
+function placePicks(plan, s) {
+  const insertAt = (d, it) => { const f = d.items.findIndex(x => x.type === 'food' || (d.kind === 'departure' && x.type === 'travel')); d.items.splice(f >= 0 ? f : d.items.length, 0, it); };
+  const wanted = new Set((s.picks || []).map(q => pickKey(q.city, q.name)));
+  const dropped = new Set((s.dropped || []).map(d => pickKey(d.city, d.name)));
+  const mkSight = (sg, si) => { plan.uid++; return { uid: 'i' + plan.uid, type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop: si }; };
+  (s.picks || []).forEach(p => {
+    const si = plan.stops.findIndex(st => norm(st.city) === norm(p.city)); if (si < 0) return;
+    const st = plan.stops[si], days = plan.days.map((d, i) => ({ d, i })).filter(x => x.d.stop === si);
+    let found = null;
+    for (const x of days) { const k = x.d.items.findIndex(it => it.type === 'sight' && norm(it.title) === norm(p.name)); if (k >= 0) { found = { ...x, k }; break; } }
+    const target = p.day != null ? days.find(x => x.i - st.firstDay === p.day) : null;
+    if (found && (!target || target.i === found.i)) return;
+    let it;
+    if (found) {
+      it = found.d.items.splice(found.k, 1)[0];
+      // Lücke am ursprünglichen Tag mit dem nächsten Vorschlag füllen
+      const used = new Set(plan.days.flatMap(d => d.items).filter(x => x.type === 'sight').map(x => x.sightId));
+      const sg = st.pool.find(x => !used.has(x.id) && !wanted.has(pickKey(x.city, x.name)) && !dropped.has(pickKey(x.city, x.name)));
+      if (sg) insertAt(found.d, mkSight(sg, si));
+    } else {
+      const sg = st.pool.find(x => norm(x.name) === norm(p.name)); if (!sg) return;
+      it = mkSight(sg, si);
+    }
+    const dest = target || days.filter(x => x.d.kind !== 'departure').sort((a, b) => a.d.items.length - b.d.items.length)[0] || days[0];
+    if (dest) insertAt(dest.d, it);
+  });
+}
+const isPicked = it => (state.picks || []).some(p => pickKey(p.city, p.name) === pickKey(it.city, it.title));
+function addPick(city, name, dayIdx) {
+  const st = state.plan.stops[state.plan.days[dayIdx].stop];
+  state.picks = state.picks.filter(p => pickKey(p.city, p.name) !== pickKey(city, name));
+  state.picks.push({ city, name, day: dayIdx - st.firstDay });
+  state.dropped = state.dropped.filter(d => pickKey(d.city, d.name) !== pickKey(city, name));
+}
+function unpick(city, name, drop) {
+  state.picks = state.picks.filter(p => pickKey(p.city, p.name) !== pickKey(city, name));
+  if (drop && !state.dropped.some(d => pickKey(d.city, d.name) === pickKey(city, name))) state.dropped.push({ city, name });
 }
 
 const PROVIDERS = [
@@ -1494,7 +1586,7 @@ function itemInfo(it, dayIdx) {
   const set = o => { r = { ...r, ...o }; };
   if (it.type === 'sight') {
     const [emoji, tint] = sightTile(it);
-    set({ emoji, tint, title: it.title, line: it.desc, key: `sight:${it.city}:${it.title}`,
+    set({ emoji, tint, title: it.title, line: (isPicked(it) ? 'Deine Wahl · ' : '') + it.desc, key: `sight:${it.city}:${it.title}`,
       links: [a(L.gyg(it.query, dISO), 'Tickets & Touren'), a(L.maps(it.query), 'Karte'), a(L.uber(it.query), 'Uber'), a(L.wiki(st.unknown ? it.city : it.title), 'Wikipedia')] });
   } else if (it.type === 'travel') {
     const mode = MODES[it.mode] || ['Fahrt', '🧭'], A = coordsOf(it.from), B = coordsOf(it.to), d = A && B ? dist(A, B) : null;
@@ -1565,8 +1657,9 @@ function render() {
   const scroller = sheetEl.querySelector('.sheet-body'), top = scroller?.scrollTop || 0;
   if (main && !state.plan) state.plan = generatePlan(state);
   if (main) { state.when.nights = state.plan.stops.reduce((x, st) => x + st.nights, 0) || state.when.nights; state.day = clamp(state.day || 0, 0, Math.max(0, lastDay())); }
-  nav.hidden = !main; fab.hidden = !main || state.tab === 'mehr';
-  if (main) {
+  nav.hidden = !main || showIdeas; fab.hidden = !main || showIdeas || state.tab === 'mehr';
+  if (showIdeas) app.innerHTML = `<div class="page">${renderIdeas()}</div>`;
+  else if (main) {
     nav.firstElementChild.innerHTML = TABS.map(([k, l, ic]) => `<button type="button" data-action="tab" data-value="${k}" ${state.tab === k ? 'aria-current="page"' : ''}><span class="ic">${icon(ic)}</span>${l}</button>`).join('');
     app.innerHTML = `<div class="page">${{ reise: renderTripTab, programm: renderProgram, packliste: renderPack, mehr: renderMore }[state.tab]()}</div>`;
   } else if (!state.started) app.innerHTML = renderWelcome();
@@ -1578,6 +1671,27 @@ function render() {
   save();
 }
 
+function renderIdeas() {
+  const trips = loadTrips();
+  if (state.dest.items.length && !state.example && !trips.some(t => t.id === state.id)) trips.unshift({ id: state.id, name: ideaName(state), updated: Date.now(), state });
+  trips.sort((x, y) => (y.id === state.id) - (x.id === state.id) || y.updated - x.updated);
+  const back = state.dest.items.length ? `<button type="button" class="round" data-action="ideasClose" aria-label="Zurück zur Reise">${icon('x')}</button>` : '';
+  const rows = trips.map(t => {
+    const st = fromSaved(t.state), cur = t.id === state.id;
+    const first = st.dest.items[0] ? (lookupPlace(st.dest.items[0].name)?.cities[0] || st.dest.items[0].name) : '', im = first && imgFor(first);
+    const form = { einzel: 'Ein Ziel', kombi: 'Kombination', rundreise: 'Rundreise' }[st.dest.form] || '';
+    const sd = startDate(st), line = [cur ? 'Gerade offen' : '', form, nightsText(st.when.nights), sd ? 'ab ' + shortDate(sd) : 'Datum offen'].filter(Boolean).join(' · ');
+    const tile = im ? `<span class="tile"><img class="cityimg" src="${esc(im.file)}" alt=""></span>` : `<span class="tile" style="background:var(--t-sea)" aria-hidden="true">🌍</span>`;
+    return `<div class="card"><button type="button" class="card-main" data-action="tripOpen" data-value="${esc(t.id)}">${tile}<span class="mid"><span class="title">${esc(t.name)}</span><span class="line">${esc(line)}</span></span></button>
+      <button type="button" class="round" data-action="openSheet" data-value="trip:${esc(t.id)}" aria-label="${esc(t.name)}: Optionen">${icon('dots')}</button></div>`;
+  }).join('');
+  return `<header class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h1>Meine Reiseideen 🗺️</h1><p>Sammle Ideen, vergleiche sie und plane weiter, wenn eine passt.</p></div>${back}</header>
+    <div class="stack" style="margin:6px 0 4px">${btn('＋ Neue Reiseidee', 'tripNew', '', 'primary')}</div>
+    <div class="sec">Gespeichert<span class="pill">${plural(trips.length, 'Idee', 'Ideen')}</span></div>
+    ${rows || '<p class="hint" style="padding:0 4px">Noch keine Ideen gespeichert.</p>'}
+    <p class="fine">Alle Ideen bleiben nur auf diesem Gerät.</p>`;
+}
+
 function renderWelcome() {
   const draft = state.dest.items.length > 0;
   return `<div class="welcome"><div class="art">${ART_TRAVEL}</div>
@@ -1586,6 +1700,7 @@ function renderWelcome() {
       <p>Sag uns, wohin und mit wem. Du bekommst einen Vorschlag für Anreise, Unterkunft und Programm.</p>
       <div class="pills"><span>🗺️ Ziel oder Rundreise</span><span>👨‍👩‍👧 Für alle Mitreisenden</span><span>✅ Checkliste inklusive</span></div></div>
     <div class="foot"><button type="button" class="primary" data-action="start">${draft ? 'Reise weiterplanen' : 'Neue Reise planen'}</button>
+      ${loadTrips().length ? `<button type="button" class="secondary" data-action="ideasOpen">🗺️ Meine Reiseideen (${loadTrips().length})</button>` : ''}
       ${draft ? '' : '<button type="button" class="secondary" data-action="example">🌍 Beispielreise ansehen</button>'}</div></div>`;
 }
 
@@ -1599,26 +1714,41 @@ function renderTripTab() {
   const fact = [tripName(s, plan), nightsText(nights), sd ? `${ph.k === 'after' ? 'bis ' + shortDate(addDays(sd, nights)) : 'ab ' + shortDate(sd)}${s.when.flexible ? ' (flexibel)' : ''}` : ''].filter(Boolean).join(' · ');
   const today = ph.k === 'during' ? dayCards(ph.day, true) : null;
   const [ringDone, ringAll] = today ? [today.filter(isDone).length, today.length] : [done, tasks.length], c = 2 * Math.PI * 22;
-  let html = `<header class="page-head"><h1>Ciao${ui.name ? ' ' + esc(ui.name) : ''} 👋</h1><p>${ph.k === 'after' ? 'Deine letzte Reise' : ph.k === 'during' ? 'Geniess deine Ferien' : 'Deine nächste Reise'}</p></header>
+  const nIdeas = loadTrips().filter(t => t.id !== s.id).length;
+  let html = `<header class="page-head"><h1>Ciao${ui.name ? ' ' + esc(ui.name) : ''} 👋</h1><p>${ph.k === 'after' ? 'Deine letzte Reise' : ph.k === 'during' ? 'Geniess deine Ferien' : 'Deine Reiseidee'} · <button type="button" class="ideas-link" data-action="ideasOpen">${nIdeas ? `Alle Ideen (${nIdeas + 1})` : 'Weitere Idee'}</button></p></header>
     ${s.example ? '<div class="info"><span class="tile" style="background:var(--t-sun)" aria-hidden="true">🧪</span><span><b>Das ist ein Beispiel</b><br><span class="hint">Probier alles aus.</span></span><button type="button" class="link" data-action="endExample">Eigene Reise</button></div>' : ''}
     <section class="hero"><div class="art">${ART_TRAVEL}</div><div class="txt"><h2 class="big">${big}</h2><div class="small">${esc(fact)}</div></div>
       ${ph.k === 'after' ? '' : `<div class="prog-ring" role="img" aria-label="${ringDone} von ${ringAll} erledigt"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="none" stroke="var(--line)" stroke-width="4"/>${ringDone ? `<circle cx="25" cy="25" r="22" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * ringDone / ringAll).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 25 25)"/>` : ''}</svg>${ringDone}/${ringAll}</div>`}</section>`;
+  if (ph.k !== 'during') html += routeHTML(plan) + refineBoxHTML();
   if (ph.k === 'during') {
     const cards = today, left = cards.filter(x => !isDone(x)).length;
     html += `<div class="sec">Heute in ${esc(plan.stops[plan.days[ph.day].stop].city)}<span class="pill">${left} offen</span></div>${!left && cards.length ? partyHTML('🌅', 'Alles erledigt!', 'Geniess den Rest des Tages.') : ''}${cards.map(cardHTML).join('')}`;
   }
-  if (ph.k === 'after') html += `<div class="sec">Und jetzt?</div>${rowHTML('🌍', 'mint', 'Neue Reise planen', 'Ersetzt die jetzige Reise', 'openSheet', 'reset')}${rowHTML('📄', 'rose', 'Reiseplan aufheben', 'Als PDF oder Text sichern', 'openSheet', 'export')}`;
+  if (ph.k === 'after') html += `<div class="sec">Und jetzt?</div>${rowHTML('🌍', 'mint', 'Neue Reiseidee', 'Diese Reise bleibt gespeichert', 'tripNew')}${rowHTML('📄', 'rose', 'Reiseplan aufheben', 'Als PDF oder Text sichern', 'openSheet', 'export')}`;
   else if (ph.k !== 'during' || open.length) {
-    html += `<div class="sec">${ph.k === 'during' ? 'Noch offen' : 'Vor der Reise'}<span class="pill">${open.length ? `${open.length} offen` : `${done} erledigt`}</span></div>`;
+    html += `<div class="sec">${ph.k === 'during' ? 'Noch offen' : 'Wenn’s konkret wird'}<span class="pill">${open.length ? `${open.length} offen` : `${done} erledigt`}</span></div>`;
     if (!open.length) html += partyHTML('🎉', 'Alles bereit!', ph.k === 'before' ? `Am ${longDate(sd)} geht’s los.` : 'Alle Aufgaben sind erledigt.');
     html += (ph.k === 'during' ? open : [...open, ...tasks.filter(isDone)]).map(cardHTML).join('');
   }
   html += aiCardHTML();
-  html += `<div class="sec">Deine Route<span class="pill">${plural(plan.stops.length, 'Station', 'Stationen')}</span></div><div class="places">${plan.stops.map(st => `<div class="place">${placeImg(st.city)}<div class="cap"><b>${esc(st.city)}</b><span class="hint">${nightsText(st.nights)}${st.country ? ' · ' + esc(st.country) : ''}</span>${creditHTML(st.city)}</div></div>`).join('')}</div>`;
+  if (ph.k === 'during') html += routeHTML(plan);
   if (plan.stops.some(st => st.unknown)) html += `<div class="note warn">Nicht jeden deiner Orte kennen wir im Detail. Dort zeigen wir allgemeine Ideen mit passenden Such-Links.${sampleFn ? ' Mit dem KI-Plan bekommst du konkrete Sehenswürdigkeiten.' : ''}</div>`;
   if (s.prefs.notes) html += `<div class="note"><b>Deine Notizen:</b> ${esc(s.prefs.notes)}</div>`;
-  html += `<div class="sec">Genauer machen</div>${rowHTML('🎛️', 'leaf', 'Vorschlag anpassen', 'Tempo, Budget, Stationen, Nächte', 'openSheet', 'refine')}${rowHTML('💰', 'sun', 'Kosten', `Grob geschätzt ${costs(s, plan, inScope).total}`, 'openSheet', 'costs')}`;
+  html += `<div class="sec">Genauer machen</div>${ph.k === 'during' ? rowHTML('🎛️', 'leaf', 'Vorschlag anpassen', 'Tempo, Budget, Stationen, Nächte', 'openSheet', 'refine') : ''}${rowHTML('💰', 'sun', 'Kosten', `Grob geschätzt ${costs(s, plan, inScope).total}`, 'openSheet', 'costs')}`;
   return html;
+}
+
+function routeHTML(plan) {
+  return `<div class="sec">Deine Route<span class="pill">${plural(plan.stops.length, 'Station', 'Stationen')}</span></div><div class="places big">${plan.stops.map(st => `<div class="place">${placeImg(st.city)}<div class="cap"><b>${esc(st.city)}</b><span class="hint">${nightsText(st.nights)}${st.country ? ' · ' + esc(st.country) : ''}</span>${creditHTML(st.city)}</div></div>`).join('')}</div>`;
+}
+function refineBoxHTML() {
+  const s = state, prog = inScope('programm');
+  return `<div class="sec">Vorschlag anpassen</div><div class="refine-box">
+    ${prog ? `<h3>Tempo</h3>${seg('prefs.pace', PACES, 'refineSet')}` : ''}<h3>Budget</h3>${seg('prefs.budget', BUDGETS, 'refineSet')}
+    <h3>Nächte pro Station</h3>${s.plan.stops.map(st => counter(esc(st.city), st.nights, 'nights', st.city + ':-1', st.city + ':1', 1, 60)).join('')}
+    <div class="stack">${prog ? btn('🔀 Neue Ideen vorschlagen', 'reshuffle', '', 'primary') : ''}${btn('Stationen, Interessen, Auslassen …', 'openSheet', 'refine')}</div>
+    ${prog && s.picks.length ? `<p class="hint" style="margin-top:10px">${plural(s.picks.length, 'selbst gewählter Programmpunkt bleibt', 'selbst gewählte Programmpunkte bleiben')} beim Anpassen erhalten.</p>` : ''}
+  </div>`;
 }
 
 function renderProgram() {
@@ -1627,6 +1757,7 @@ function renderProgram() {
   const city = plan.stops[d.stop].city;
   return `<header class="page-head"><h1>Programm 🗓️</h1><p>${esc(tripName(s, plan))} · ${nightsText(plan.days.length - 1)}${useAI(s) ? ' · KI-Plan' : ''}</p></header>
     <div class="chips scroll" role="group" aria-label="Tag wählen">${plan.days.map((x, k) => chip(k === i, 'day', k, `Tag ${k + 1}${k === i ? ' · ' + esc(plan.stops[x.stop].city) : ''}`)).join('')}</div>
+    <div class="day-photo">${placeImg(city)}${creditHTML(city)}</div>
     <div class="sec" style="margin-top:6px">${isToday ? 'Heute, ' : ''}${sd ? longDate(addDays(sd, i)) : `Tag ${i + 1} in ${esc(city)}`}<span class="pill">${done} von ${cards.length}</span></div>
     ${cards.length && done === cards.length ? partyHTML('🌅', 'Alles erledigt!', i < lastDay() ? `Weiter geht’s mit Tag ${i + 2}.` : 'Das war der letzte Tag.') : ''}
     ${cards.map(cardHTML).join('') || '<p class="hint" style="padding:0 4px">Noch nichts geplant. Tippe auf „+“.</p>'}`;
@@ -1655,7 +1786,9 @@ function renderMore() {
     ${rowHTML('💰', 'sun', 'Kosten', 'Grobe Schätzung', 'openSheet', 'costs')}
     ${rowHTML('🔗', 'lilac', 'Buchen und Plattformen', 'Anbieter öffnen oder ausblenden', 'openSheet', 'platforms')}
     ${rowHTML('📄', 'rose', 'Reiseplan teilen', window.claude ? 'Als Text kopieren' : 'PDF, Text oder Ausdruck', 'openSheet', 'export')}
-    ${rowHTML('🌍', 'mint', 'Neue Reise planen', 'Ersetzt die jetzige Reise', 'openSheet', 'reset')}
+    ${rowHTML('🗺️', 'mint', 'Meine Reiseideen', `${plural(Math.max(1, loadTrips().length), 'Idee', 'Ideen')} gespeichert`, 'ideasOpen')}
+    ${rowHTML('🌍', 'sky', 'Neue Reiseidee', 'Die jetzige bleibt gespeichert', 'tripNew')}
+    ${rowHTML('🗑️', 'rose', 'Diese Reiseidee löschen', 'Mit Programm, Packliste und Fotos', 'openSheet', 'reset')}
     <div class="sec">App</div>
     ${rowHTML('🙂', 'peach', 'Dein Name', ui.name || 'Optional, bleibt auf diesem Gerät', 'openSheet', 'name')}
     ${rowHTML('🌗', 'gray', 'Darstellung', { auto: 'Wie auf dem Gerät eingestellt', light: 'Hell', dark: 'Dunkel' }[ui.theme], 'openSheet', 'theme')}
@@ -1830,7 +1963,7 @@ const SHEETS = {
       ${leg ? `<h3>Verbindungen${leg.date ? ` am ${shortDate(leg.date)}` : ''}</h3>${legHTML(leg, it.mode) || linksHTML(r.links)}` : linksHTML(r.links)}
       <div class="stack">${btn(isDone(r) ? 'Wieder öffnen' : 'Erledigt', 'checkClose', r.key, 'primary')}
       ${it.type === 'travel' || it.type === 'checkin' ? waitBtn(it.type === 'travel' ? r.key : 'stay:' + it.city) : ''}
-      ${it.type === 'sight' ? btn('↻ Anderer Vorschlag', 'swap', uid) + btn('Nicht mehr vorschlagen', 'exclude', uid, 'link danger') : ''}
+      ${it.type === 'sight' ? btn('↻ Anderer Vorschlag', 'swap', uid) + btn('Aus diesem Tag entfernen', 'remove', uid) + btn('Nie mehr vorschlagen', 'exclude', uid, 'link danger') : ''}
       ${it.type === 'work' ? btn('Zu freiem Tag machen', 'remove', uid, 'link danger') : it.type === 'free' ? btn('Entfernen', 'remove', uid, 'link danger') : ''}</div>`];
   },
   stay(city) {
@@ -1859,12 +1992,20 @@ const SHEETS = {
   },
   export: () => ['Reiseplan teilen', `${inScope('logistik') && inScope('programm') ? `<h3 style="margin-top:0">Was soll hinein?</h3>${chips([['all', 'Alles'], ...Object.entries(PARTS)], k => state.view === k, 'setView', k => k)}` : ''}
     <div class="stack">${window.claude ? '' : '<button type="button" class="primary" data-action="pdf" id="pdfBtn">PDF erstellen</button>'}${btn('Als Text kopieren', 'copy')}${canPrint() ? btn('Drucken', 'print') : ''}</div><textarea id="copyBox" hidden readonly aria-label="Reiseplan als Text"></textarea>`],
-  reset: () => ['Neue Reise planen?', `<p>Deine jetzige Reise mit Programm, Packliste und Fotos wird gelöscht.${window.claude ? '' : ' Sichere sie vorher als PDF, wenn du sie behalten willst.'}</p><div class="stack">${btn('Löschen und neu planen', 'reset', '', 'primary')}${window.claude ? '' : btn('Zuerst sichern', 'openSheet', 'export')}</div>`],
+  reset: () => ['Reiseidee löschen?', `<p>„${esc(ideaName(state))}“ wird mit Programm, Packliste und Fotos gelöscht. Deine anderen Ideen bleiben.</p><div class="stack">${btn('Löschen', 'reset', '', 'primary')}${btn('Abbrechen', 'closeSheet')}</div>`],
+  trip(id) {
+    const t = id === state.id ? { id, name: ideaName(state) } : loadTrips().find(x => x.id === id); if (!t) return null;
+    return [t.name, `<div class="stack" style="margin-top:0">${btn(id === state.id ? 'Weiterplanen' : 'Öffnen', 'tripOpen', id, 'primary')}${btn('Als Vorlage kopieren', 'tripCopy', id)}${btn('Löschen', 'openSheet', 'tripDel:' + id, 'link danger')}</div>`];
+  },
+  tripDel(id) {
+    const t = id === state.id ? { name: ideaName(state) } : loadTrips().find(x => x.id === id); if (!t) return null;
+    return ['Reiseidee löschen?', `<p>„${esc(t.name)}“ wird mit Programm, Packliste und Fotos gelöscht.</p><div class="stack">${btn('Löschen', 'tripDel', id, 'primary')}${btn('Abbrechen', 'closeSheet')}</div>`];
+  },
   name: () => ['Wie dürfen wir dich nennen?', `<div class="stack" style="margin-top:0"><input id="nameInput" aria-label="Dein Name" maxlength="24" value="${esc(ui.name)}" placeholder="Dein Vorname" autocomplete="given-name" enterkeyhint="done">${btn('Speichern', 'saveName', '', 'primary')}</div>`],
   theme: () => ['Darstellung', `<div class="seg">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button type="button" class="${ui.theme === k ? 'on' : ''}" aria-pressed="${ui.theme === k}" data-action="theme" data-value="${k}">${l}</button>`).join('')}</div>`],
   refine() {
     const s = state, prog = inScope('programm');
-    return ['Vorschlag anpassen', `<p class="hint">Änderungen stellen das Programm neu zusammen. Eigene Einträge und Häkchen bleiben.</p>
+    return ['Vorschlag anpassen', `<p class="hint">Änderungen stellen das Programm neu zusammen. Eigene Einträge, selbst gewählte Programmpunkte und Häkchen bleiben.</p>
       <h3>Tempo</h3>${seg('prefs.pace', PACES, 'refineSet')}<h3>Budget</h3>${seg('prefs.budget', BUDGETS, 'refineSet')}
       <h3>Stationen und Nächte</h3>${s.plan.stops.map(st => counter(esc(st.city), st.nights, 'nights', st.city + ':-1', st.city + ':1', 1, 60) + (s.plan.stops.length > 1 ? `<button type="button" class="link" style="margin:-8px 0 4px;min-height:36px;padding:4px 8px" data-action="dropStop" data-value="${esc(st.city)}">${esc(st.city)} weglassen</button>` : '')).join('')}
       ${s.overrides.excluded.length ? `<div class="chips">${s.overrides.excluded.map(x => chip(false, 'restoreStop', x, `↺ ${esc(x)}`)).join('')}</div>` : ''}
@@ -2215,13 +2356,13 @@ const actions = {
   /* Einstieg und Einrichtung */
   start() { state.started = true; render(); toTop(); },
   example() {
-    state = defaultState();
+    save(); state = { ...defaultState(), id: newId() };
     Object.assign(state, { started: true, example: true, step: 4, maxStep: 4 });
     state.dest = { items: [{ name: 'Toskana', type: 'region' }], form: 'rundreise' };
     state.when.start = iso(addDays(midnight(), 23)); state.travel = { from: 'Zürich', mode: 'bahn', toAirport: '', airport: '' }; state.prefs.styles = ['kultur'];
     render(); toTop();
   },
-  endExample() { dropPhotos(); state = defaultState(); state.started = true; render(); toTop(); },
+  endExample() { dropPhotos(); state = freshState(); render(); toTop(); },
   next() {
     if (state.step === 0 && !state.dest.items.length) return;
     if (state.step === 3) { actions.finish(); return; }
@@ -2273,7 +2414,7 @@ const actions = {
   },
   checkClose(key) { closeSheet(); actions.check(key); },
   wait(key) { if (state.marks[key]?.s === 'wait') delete state.marks[key]; else state.marks[key] = { s: 'wait' }; closeSheet(); render(); },
-  openSheet(v) { openSheet(v); },
+  openSheet(v) { const i = v.indexOf(':'); if (i > 0) openSheet(v.slice(0, i), v.slice(i + 1)); else openSheet(v); },
   closeSheet() { closeSheet(); },
   add() { openSheet('add'); },
   openItem(uid) { openSheet('item', uid); },
@@ -2302,17 +2443,19 @@ const actions = {
   addSight(id) {
     const d = state.plan.days[state.day], sg = state.plan.stops[d.stop].pool.find(p => p.id === id); if (!sg) return;
     const at = d.items.findIndex(x => x.type === 'food' || (d.kind === 'departure' && x.type === 'travel'));
-    d.items.splice(at >= 0 ? at : d.items.length, 0, sightItem(sg, d.stop)); closeSheet(); render(); toast('Ins Programm übernommen');
+    d.items.splice(at >= 0 ? at : d.items.length, 0, sightItem(sg, d.stop)); addPick(sg.city, sg.name, state.day); closeSheet(); render(); toast('Ins Programm übernommen');
   },
   swap(uid) {
     const f = findItem(uid); if (!f) return;
     const sg = nextSight(f.it.stop, f.d.items.some(x => x.type === 'work'));
     if (!sg) { toast('Keine weiteren Vorschläge für diesen Ort'); return; }
-    f.d.items[f.i] = sightItem(sg, f.it.stop); closeSheet(); render(); toast(`Neu: ${sg.name}`);
+    unpick(f.it.city, f.it.title, true);
+    f.d.items[f.i] = sightItem(sg, f.it.stop); addPick(sg.city, sg.name, state.plan.days.indexOf(f.d)); closeSheet(); render(); toast(`Neu: ${sg.name}`);
   },
-  remove(uid) { const f = findItem(uid); if (!f) return; f.d.items.splice(f.i, 1); closeSheet(); render(); },
+  remove(uid) { const f = findItem(uid); if (!f) return; if (f.it.type === 'sight') unpick(f.it.city, f.it.title, true); f.d.items.splice(f.i, 1); closeSheet(); render(); },
   exclude(uid) {
     const f = findItem(uid); if (!f) return;
+    unpick(f.it.city, f.it.title, false);
     if (!state.excludedSights.includes(f.it.title)) state.excludedSights.push(f.it.title);
     f.d.items.splice(f.i, 1); closeSheet(); render(); toast(`„${f.it.title}“ ausgeschlossen`);
   },
@@ -2395,9 +2538,35 @@ const actions = {
     try { await installEvt.userChoice; } catch { /* abgebrochen */ }
     installEvt = null; render();
   },
-  reset() {
-    aiCtl?.abort(); aiMsg = null; aiWish = ''; editBackup = null; dropPhotos();
-    state = defaultState(); state.started = true; closeSheet(); render(); toTop();
+  reset() { actions.tripDel(state.id); },
+  ideasOpen() { closeSheet(); showIdeas = true; render(); toTop(); },
+  ideasClose() { showIdeas = false; render(); toTop(); },
+  tripNew() {
+    save(); aiCtl?.abort(); aiMsg = null; aiWish = ''; editBackup = null; closeSheet();
+    state = freshState(); showIdeas = false; render(); toTop();
+  },
+  tripOpen(id) {
+    if (id === state.id) { actions.ideasClose(); return; }
+    const t = loadTrips().find(x => x.id === id); if (!t) return;
+    save(); aiCtl?.abort(); aiMsg = null; aiWish = ''; editBackup = null;
+    state = fromSaved(t.state); state.started = true; showIdeas = false; render(); toTop();
+  },
+  tripCopy(id) {
+    const src = id === state.id ? state : loadTrips().find(x => x.id === id)?.state; if (!src) return;
+    save(); closeSheet();
+    state = fromSaved({ ...JSON.parse(JSON.stringify(src)), id: newId(), plan: null, own: (src.own || []).map(o => ({ ...o, photo: '' })), marks: {}, example: false });
+    state.started = true; showIdeas = false; render(); toTop(); toast('Kopie erstellt – jetzt anpassen');
+  },
+  tripDel(id) {
+    const trips = loadTrips(), t = trips.find(x => x.id === id);
+    (id === state.id ? state.own : t?.state?.own || []).forEach(o => { if (o.photo) photos.del(o.photo); });
+    const rest = trips.filter(x => x.id !== id); saveTrips(rest);
+    if (id === state.id) {
+      aiCtl?.abort(); aiMsg = null; aiWish = ''; editBackup = null;
+      state = rest.length ? fromSaved(rest[0].state) : freshState();
+      if (rest.length) { state.started = true; showIdeas = true; }
+    }
+    closeSheet(); render(); toast('Reiseidee gelöscht');
   },
   aiCreate() { runAI(aiWish.trim()); },
   aiRefine() { if (!aiWish.trim()) { toast('Schreib zuerst, was Claude ändern soll'); return; } runAI(aiWish.trim()); },
