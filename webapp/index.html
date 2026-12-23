@@ -52,6 +52,19 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance
 .page-head { padding: 0 4px 6px; }
 .page-head h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .page-head p { color: var(--muted); margin-top: 4px; }
+.page-head .hrow { display: flex; align-items: center; gap: 12px; } .page-head .hrow h1 { flex: 1; min-width: 0; }
+.page-head .app { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.help { flex: none; position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); font: 800 14px var(--font-body); color: var(--text); cursor: pointer; }
+.help::after { content: ""; position: absolute; inset: -4px 0; }
+/* Hilfe als aufklappbare Karten */
+.help-sheet .alert { background: var(--chip); border-left: 6px solid var(--accent); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+.help-sheet .alert h3 { font-size: 17px; margin: 0 0 4px; }
+.help-sheet details { background: var(--chip); border-radius: 16px; padding: 4px 16px; margin: 0 0 12px; }
+.help-sheet summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0; font-weight: 800; cursor: pointer; list-style: none; }
+.help-sheet summary::-webkit-details-marker { display: none; }
+.help-sheet summary::after { content: "Zeigen"; color: var(--muted); font-size: 14px; }
+.help-sheet [open] > summary::after { content: "Zuklappen"; }
+.help-sheet details ul { margin: 0; padding: 0 0 14px 18px; } .help-sheet details li { margin: 0 0 8px; font-size: 15px; } .help-sheet details p { margin: 0 0 10px; font-size: 15px; }
 
 /* Kopfkarte */
 .hero { position: relative; height: 196px; border-radius: 24px; overflow: hidden; box-shadow: var(--shadow); margin-top: 10px; background: var(--sky-1); }
@@ -106,7 +119,7 @@ h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance
 .day-photo .credit { position: absolute; right: 0; bottom: 0; background: rgba(0,0,0,.55); color: #fff; padding: 3px 8px; border-top-left-radius: 10px; font-size: 11px; }
 .day-photo .credit a { color: #fff; }
 .tile img.cityimg { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
-.page-head .ideas-link { margin-top: 10px; min-height: 44px; background: var(--card); border: 0; border-radius: 18px; box-shadow: var(--shadow); padding: 10px 16px; font: 800 16px var(--font-body); color: var(--text); cursor: pointer; }
+.ideas-link { margin: 6px 0 4px; min-height: 44px; background: var(--card); border: 0; border-radius: 18px; box-shadow: var(--shadow); padding: 10px 16px; font: 800 16px var(--font-body); color: var(--text); cursor: pointer; }
 .link.inline { display: inline; min-height: 0; padding: 0; font-size: inherit; text-decoration: underline; }
 .sheet-body .alert { background: var(--t-sun); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
 .sheet-body .alert h4 { margin: 0 0 4px; font: 600 16px var(--font-head); }
@@ -1386,7 +1399,7 @@ function modeOptions(s) {
   if (fc?.far) return { opts: [['flug', true]], note: `${first.city} liegt in Übersee – sinnvoll ist nur der Flug.`, single: true, d: from ? dist(from, coordsOf(first.city)) : null };
   if (fc?.island) return { opts: [['flug', true], ['faehre', false]], note: `${first.city} liegt auf einer Insel – Flug oder Fähre (z.B. ab Barcelona/Genua).`, d: from ? dist(from, coordsOf(first.city)) : null };
   if (!from || (first.unknown && !coordsOf(first.city))) {
-    return { opts: Object.keys(MODES).filter(m => m !== 'faehre').map(m => [m, false]), note: !s.travel.from ? 'Gib deinen Abreiseort an, dann zeigen wir die möglichen Verkehrsmittel mit Reisezeit.' : 'Distanz unbekannt – wähle frei.' };
+    return { opts: Object.keys(MODES).filter(m => m !== 'faehre').map(m => [m, false]), note: !s.travel.from ? 'Gib deinen Abreiseort an, dann siehst du die möglichen Verkehrsmittel mit Reisezeit.' : 'Distanz unbekannt – wähle frei.' };
   }
   const d = dist(from, coordsOf(first.city));
   let opts;
@@ -1810,7 +1823,7 @@ function ownCards(kind) {
 function tasksOf(s, plan, phase) {
   const sd = startDate(s), out = [];
   const add = (key, lead, emoji, tint, title, line, open, extra = {}) => out.push({ key, lead, emoji, tint, title, line, open, ...extra });
-  if (!sd) add('date', 999, '🗓️', 'sun', 'Reisedatum festlegen', 'Dann zählen wir die Tage', ['edit', '2'], { auto: true });
+  if (!sd) add('date', 999, '🗓️', 'sun', 'Reisedatum festlegen', 'Dann zählt die App die Tage', ['edit', '2'], { auto: true });
   if (inScope('logistik')) {
     if (!s.travel.from) add('from', 999, '📍', 'rose', 'Abreiseort angeben', 'Für Verbindungen und Reisezeiten', ['edit', '2'], { auto: true });
     travelItems(plan).forEach(({ it, day }) => {
@@ -2080,7 +2093,7 @@ function restaurantListHTML(s, city) {
   const key = 'r:' + norm(city), got = net.cache[key];
   if (!got) { if (netOn() && !failedRecently(key)) { restaurantsOnline(city).then(() => { if (sheet) drawSheet(); }); return '<p class="hint">Suche Restaurants in der Nähe …</p>'; } return netOn() ? netRetryHTML(key) : ''; }
   const { list, any } = restaurantPick(got.list, s); if (!list.length) return '';
-  return `<h3>Restaurants in ${esc(city)}</h3>${s.prefs.cuisine.length && !any ? '<p class="hint" style="margin-bottom:8px">Zu deiner Küche haben wir hier nichts gefunden. Das sind andere Restaurants in der Nähe.</p>' : '<p class="hint" style="margin-bottom:8px">Daten von OpenStreetMap. Preise und Öffnungszeiten beim Restaurant prüfen.</p>'}${list.map(r => `<div class="opt"><b>${esc(r.name)}</b>${r.match ? ' <span class="pill">passt</span>' : ''}<div class="hint">${esc([cuisineDe(r.cuisine), r.veg ? 'vegetarisch möglich' : ''].filter(Boolean).join(' · ') || 'Restaurant')}</div>
+  return `<h3>Restaurants in ${esc(city)}</h3>${s.prefs.cuisine.length && !any ? '<p class="hint" style="margin-bottom:8px">Zu deiner Küche gibt es hier keine Treffer. Das sind andere Restaurants in der Nähe.</p>' : '<p class="hint" style="margin-bottom:8px">Daten von OpenStreetMap. Preise und Öffnungszeiten beim Restaurant prüfen.</p>'}${list.map(r => `<div class="opt"><b>${esc(r.name)}</b>${r.match ? ' <span class="pill">passt</span>' : ''}<div class="hint">${esc([cuisineDe(r.cuisine), r.veg ? 'vegetarisch möglich' : ''].filter(Boolean).join(' · ') || 'Restaurant')}</div>
     <div class="links">${a(L.maps(`${r.name} ${city}`), 'Karte')}${a(L.tripadvisor(`${r.name} ${city}`), 'Tripadvisor')}${r.web && /^https?:/.test(r.web) ? a(r.web, 'Website') : ''}</div></div>`).join('')}`;
 }
 const CUISINE_Q = { lokal: 'typische Restaurants', italienisch: 'italienische Restaurants', franzoesisch: 'französische Restaurants', mediterran: 'mediterrane Restaurants', asiatisch: 'asiatische Restaurants',
@@ -2146,6 +2159,15 @@ function render() {
   save();
 }
 
+/* Kopf: rechts immer die Hilfe. Auf dem Startbildschirm, in allen SIMPX-Apps gleich: App-Name, Begrüssung, Datum */
+const HELP_BTN = '<button type="button" class="help" data-action="openSheet" data-value="privacy">Hilfe</button>';
+const head = (h, p) => `<header class="page-head"><div class="hrow"><h1>${h}</h1>${HELP_BTN}</div><p>${p}</p></header>`;
+function startHead() {
+  const now = new Date(), h = now.getHours();
+  const hello = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend') + (ui.name ? ', ' + esc(ui.name) : '') + ' ☀️';
+  return `<header class="page-head"><p class="app">Ferienplaner</p><div class="hrow"><h1>${hello}</h1>${HELP_BTN}</div><p>${now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })}</p></header>`;
+}
+
 function renderIdeas() {
   const trips = loadTrips();
   if (state.dest.items.length && !state.example && !trips.some(t => t.id === state.id)) trips.unshift({ id: state.id, name: ideaName(state), updated: Date.now(), state });
@@ -2172,9 +2194,9 @@ function renderWelcome() {
   return `<div class="welcome"><div class="art">${ART_TRAVEL}</div>
     <div class="copy"><div class="mark">${MARK}SIMPX</div>
       <h1>Ferien planen, die zu dir passen 🧳</h1>
-      <p>Sag uns, wohin und mit wem. Du bekommst einen Vorschlag für Anreise, Unterkunft und Programm.</p>
+      <p>Sag, wohin und mit wem. Du bekommst einen Vorschlag für Anreise, Unterkunft und Programm.</p>
       <div class="pills"><span>🗺️ Ziel oder Rundreise</span><span>👨‍👩‍👧 Für alle Mitreisenden</span><span>✅ Checkliste inklusive</span></div></div>
-    <div class="foot"><button type="button" class="primary" data-action="start">${draft ? 'Reise weiterplanen' : 'Neue Reise planen'}</button>
+    <div class="foot"><button type="button" class="primary" data-action="start">${draft ? 'Reiseidee weiterplanen' : 'Neue Reiseidee'}</button>
       ${loadTrips().length ? `<button type="button" class="secondary" data-action="ideasOpen">🗺️ Meine Reiseideen (${loadTrips().length})</button>` : ''}
       ${draft ? '' : '<button type="button" class="secondary" data-action="example">🌍 Beispielreise ansehen</button>'}
       <p class="fine" style="padding-top:6px">Ohne Konto. Deine Angaben bleiben auf diesem Gerät. <button type="button" class="link inline" data-action="openSheet" data-value="privacy">Datenschutz</button></p></div></div>`;
@@ -2191,8 +2213,8 @@ function renderTripTab() {
   const today = ph.k === 'during' ? dayCards(ph.day, true) : null;
   const [ringDone, ringAll] = today ? [today.filter(isDone).length, today.length] : [done, tasks.length], c = 2 * Math.PI * 22;
   const nIdeas = loadTrips().filter(t => t.id !== s.id).length;
-  let html = `<header class="page-head"><h1>Ciao${ui.name ? ' ' + esc(ui.name) : ''} 👋</h1><p>${ph.k === 'after' ? 'Deine letzte Reise' : ph.k === 'during' ? 'Geniess deine Ferien' : 'Deine Reiseidee'}</p><button type="button" class="ideas-link" data-action="ideasOpen">🗺️ ${nIdeas ? `Alle Reiseideen (${nIdeas + 1})` : 'Weitere Reiseidee'}</button></header>
-    ${s.example ? '<div class="info"><span class="tile" style="background:var(--t-sun)" aria-hidden="true">🧪</span><span><b>Das ist ein Beispiel</b><br><span class="hint">Probier alles aus.</span></span><button type="button" class="link" data-action="endExample">Eigene Reise</button></div>' : ''}
+  let html = `${startHead()}<button type="button" class="ideas-link" data-action="ideasOpen">🗺️ ${nIdeas ? `Alle Reiseideen (${nIdeas + 1})` : 'Meine Reiseideen'}</button>
+    ${s.example ? '<div class="info"><span class="tile" style="background:var(--t-sun)" aria-hidden="true">🧪</span><span><b>Das ist ein Beispiel</b><br><span class="hint">Probier alles aus.</span></span><button type="button" class="link" data-action="endExample">Neue Reiseidee</button></div>' : ''}
     <section class="hero"><div class="art">${ART_TRAVEL}</div><div class="txt"><h2 class="big">${big}</h2><div class="small">${esc(fact)}</div></div>
       ${ph.k === 'after' ? '' : `<div class="prog-ring" role="img" aria-label="${ringDone} von ${ringAll} erledigt"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="none" stroke="var(--line)" stroke-width="4"/>${ringDone ? `<circle cx="25" cy="25" r="22" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * ringDone / ringAll).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 25 25)"/>` : ''}</svg>${ringDone}/${ringAll}</div>`}</section>`;
   if (ph.k !== 'during') html += routeHTML(plan) + refineBoxHTML();
@@ -2210,7 +2232,7 @@ function renderTripTab() {
   if (ph.k === 'during') html += routeHTML(plan);
   const unk = plan.stops.filter(st => st.unknown), off = unk.filter(st => !netSights(st.city).length);
   if (unk.length && !off.length) html += `<div class="note">${esc(unk.map(st => st.city).join(', '))}: Sehenswürdigkeiten aus Wikipedia.</div>`;
-  if (off.length) html += `<div class="note warn">${esc(off.map(st => st.city).join(', '))}: ${off.some(st => net.busy.has('s:' + norm(st.city))) ? 'Wir suchen gerade online nach Sehenswürdigkeiten …' : 'Kennen wir nicht im Detail. Dort zeigen wir allgemeine Ideen mit passenden Such-Links.'}${sampleFn ? ' Mit dem KI-Plan bekommst du konkrete Sehenswürdigkeiten.' : ''}</div>`;
+  if (off.length) html += `<div class="note warn">${esc(off.map(st => st.city).join(', '))}: ${off.some(st => net.busy.has('s:' + norm(st.city))) ? 'Sehenswürdigkeiten werden online gesucht …' : 'Dazu gibt es noch keine Details. Du bekommst allgemeine Ideen und passende Suchlinks.'}${sampleFn ? ' Mit dem KI-Plan bekommst du konkrete Sehenswürdigkeiten.' : ''}</div>`;
   if (s.prefs.notes) html += `<div class="note"><b>Deine Notizen:</b> ${esc(s.prefs.notes)}</div>`;
   html += `<div class="sec">Genauer machen</div>${ph.k === 'during' ? rowHTML('🎛️', 'leaf', 'Vorschlag anpassen', 'Tempo, Budget, Stationen, Nächte', 'openSheet', 'refine') : ''}${rowHTML('💰', 'sun', 'Kosten', `Grob geschätzt ${costs(s, plan, inScope).total}`, 'openSheet', 'costs')}`;
   return html;
@@ -2233,17 +2255,17 @@ function renderProgram() {
   const s = state, plan = s.plan, sd = startDate(s), ph = phaseOf(s, plan), i = s.day, d = plan.days[i];
   const isToday = ph.k === 'during' && ph.day === i, cards = dayCards(i, isToday), done = cards.filter(isDone).length;
   const city = plan.stops[d.stop].city;
-  return `<header class="page-head"><h1>Programm 🗓️</h1><p>${esc(tripName(s, plan))} · ${nightsText(plan.days.length - 1)}${useAI(s) ? ' · KI-Plan' : ''}</p></header>
+  return `${head('Programm 🗓️', `${esc(tripName(s, plan))} · ${nightsText(plan.days.length - 1)}${useAI(s) ? ' · KI-Plan' : ''}`)}
     <div class="chips scroll" role="group" aria-label="Tag wählen">${plan.days.map((x, k) => chip(k === i, 'day', k, `Tag ${k + 1}${k === i ? ' · ' + esc(plan.stops[x.stop].city) : ''}`)).join('')}</div>
     ${i === 0 || plan.days[i - 1].stop !== d.stop ? `<div class="day-photo">${placeImg(city)}${creditHTML(city)}</div>` : ''}
     <div class="sec" style="margin-top:6px">${isToday ? 'Heute, ' : ''}${sd ? longDate(addDays(sd, i)) : `Tag ${i + 1} in ${esc(city)}`}<span class="pill">${done} von ${cards.length}</span></div>
     ${cards.length && done === cards.length ? partyHTML('🌅', 'Alles erledigt!', i < lastDay() ? `Weiter geht’s mit Tag ${i + 2}.` : 'Das war der letzte Tag.') : ''}
-    ${cards.map(cardHTML).join('') || '<p class="hint" style="padding:0 4px">Noch nichts geplant. Tippe auf „+“.</p>'}`;
+    ${cards.map(cardHTML).join('') || '<p class="hint" style="padding:0 4px">Noch nichts geplant. Tippe auf «+».</p>'}`;
 }
 
 function renderPack() {
   const s = state, list = packOf(s, s.plan), done = list.filter(isDone).length;
-  return `<header class="page-head"><h1>Packliste 🧳</h1><p>${done} von ${list.length} eingepackt</p></header>
+  return `${head('Packliste 🧳', `${done} von ${list.length} eingepackt`)}
     <div class="bar" role="progressbar" aria-label="Eingepackt" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${done}"><i style="width:${list.length ? 100 * done / list.length : 0}%"></i></div>
     ${list.length && done === list.length ? `<div style="height:16px"></div>${partyHTML('🧳', 'Alles eingepackt!', 'Der Koffer kann zu.')}` : ''}
     <div class="pack-tools"><button type="button" class="link" data-action="packAll" data-value="open">Alle aufklappen</button><button type="button" class="link" data-action="packAll" data-value="close">Alle zuklappen</button></div>
@@ -2257,7 +2279,7 @@ function renderPack() {
 
 function renderMore() {
   const L2 = inScope('logistik');
-  return `<header class="page-head"><h1>Mehr ✨</h1><p>${esc(tripName(state, state.plan))}</p></header>
+  return `${head('Mehr', 'Ferienplaner von SIMPX')}
     <div class="sec">Deine Reise</div>
     ${rowHTML('✏️', 'sky', 'Angaben bearbeiten', 'Ziel, Mitreisende, Datum, Wünsche', 'edit', '0')}
     ${rowHTML('🎛️', 'leaf', 'Vorschlag anpassen', 'Tempo, Budget, Stationen, Nächte', 'openSheet', 'refine')}
@@ -2272,9 +2294,10 @@ function renderMore() {
     ${rowHTML('🔒', 'mint', 'Hilfe und Datenschutz', 'Was die App speichert und wohin sie sich verbindet', 'openSheet', 'privacy')}
     ${rowHTML('🌐', 'sky', 'Orte online suchen', ui.online === false ? 'Aus · nur gespeicherte Orte' : 'Ein · OpenStreetMap, Open-Meteo, Wikipedia', 'openSheet', 'privacy')}
     ${rowHTML('🙂', 'peach', 'Dein Name', ui.name || 'Optional, bleibt auf diesem Gerät', 'openSheet', 'name')}
-    ${rowHTML('🌗', 'gray', 'Darstellung', { auto: 'Wie auf dem Gerät eingestellt', light: 'Hell', dark: 'Dunkel' }[ui.theme], 'openSheet', 'theme')}
     ${installEvt ? rowHTML('📲', 'sky', 'App installieren', 'Ferienplaner auf den Home-Bildschirm', 'install') : ''}
-    <p class="fine">Vorschläge sind Inspiration. Preise, Öffnungszeiten und Verfügbarkeit bitte beim jeweiligen Anbieter prüfen. <button type="button" class="link inline" data-action="openSheet" data-value="privacy">Datenschutz</button></p>`;
+    <p class="fine">Vorschläge sind Inspiration. Preise, Öffnungszeiten und Verfügbarkeit bitte beim jeweiligen Anbieter prüfen. <button type="button" class="link inline" data-action="openSheet" data-value="privacy">Datenschutz</button></p>
+    <div class="sec">Darstellung</div>
+    <div class="seg">${[['light', '☀️ Hell'], ['dark', '🌙 Dunkel'], ['auto', 'Wie das Gerät']].map(([k, l]) => `<button type="button" class="${ui.theme === k ? 'on' : ''}" aria-pressed="${ui.theme === k}" data-action="theme" data-value="${k}">${l}</button>`).join('')}</div>`;
 }
 
 /* ---------- Einrichtung: eine Frage pro Bildschirm ---------- */
@@ -2295,7 +2318,7 @@ function wizDest() {
   const items = s.dest.items.map((it, i) => {
     const r = lookupPlace(it.name);
     const pi = !r && placeInfo(it.name);
-    const sub = r ? (r.type === 'stadt' ? CITIES[r.name].c : `Mögliche Stationen: ${r.cities.join(', ')}`) : pi ? `${pi.country ? pi.country + ' · ' : ''}Online gefunden, Vorschläge aus Wikipedia` : net.busy.has('p:' + norm(it.name)) ? 'Wird online gesucht …' : (sampleFn ? 'Kennen wir nicht im Detail, Claude kann konkret planen' : netOn() ? 'Online nicht gefunden, du bekommst allgemeine Ideen' : 'Offline: du bekommst allgemeine Ideen');
+    const sub = r ? (r.type === 'stadt' ? CITIES[r.name].c : `Mögliche Stationen: ${r.cities.join(', ')}`) : pi ? `${pi.country ? pi.country + ' · ' : ''}Online gefunden, Vorschläge aus Wikipedia` : net.busy.has('p:' + norm(it.name)) ? 'Wird online gesucht …' : (sampleFn ? 'Noch keine Details, Claude kann konkret planen' : netOn() ? 'Online nicht gefunden, du bekommst allgemeine Ideen' : 'Offline: du bekommst allgemeine Ideen');
     return `<div class="dest"><span class="tile">${placeImg(r ? r.cities[0] : it.name)}</span><span class="mid"><span class="title">${esc(r ? r.name : it.name)}</span><span class="line">${esc(sub)}</span></span>
       ${i > 0 ? `<button type="button" class="round" data-action="destUp" data-value="${i}" aria-label="${esc(it.name)} nach oben">↑</button>` : ''}<button type="button" class="round" data-action="destDel" data-value="${i}" aria-label="${esc(it.name)} entfernen">${icon('x')}</button></div>`;
   }).join('');
@@ -2305,7 +2328,7 @@ function wizDest() {
     <datalist id="destList">${all.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     ${items || `<div class="chips" style="margin-top:12px">${['Toskana', 'Mallorca', 'Paris', 'Kroatien', 'Wien'].filter(lookupPlace).map(x => chip(false, 'destQuick', x, x)).join('')}</div>`}
     ${s.dest.items.length ? `<h2>Wie möchtest du reisen?</h2><div class="chips">${FORMS.map(f => chip(s.dest.form === f[0], 'setForm', f[0], f[1])).join('')}</div><p class="hint" style="margin:8px 4px 0">${esc(FORMS.find(f => f[0] === s.dest.form)[2])}</p>` : ''}
-    ${s.dest.form === 'einzel' && s.dest.items.length > 1 ? '<div class="note">Mehrere Ziele planen wir nacheinander.</div>' : ''}
+    ${s.dest.form === 'einzel' && s.dest.items.length > 1 ? '<div class="note">Mehrere Ziele kommen nacheinander in den Plan.</div>' : ''}
     ${s.dest.items.length && s.dest.form === 'rundreise' && !multi ? '<div class="note warn">Für eine Rundreise braucht es ein Land, eine Region oder mehrere Ziele.</div>' : ''}
     <h2>Was für Ferien? <span class="hint">Mehrere möglich</span></h2>
     ${optionTiles(STYLES, k => s.prefs.styles.includes(k), 'toggle', k => 'prefs.styles:' + k)}
@@ -2320,13 +2343,13 @@ function wizTrip() {
     ${optionTiles(GROUPS.filter(g => g[0] !== 'hund'), k => who === k, 'who', k => k)}
     <div class="chips" style="margin-top:12px">${chip(t.groups.includes('hund'), 'toggle', 'trip.groups:hund', '🐕 Mit Hund')}</div>
     ${counters ? `<div class="stack">${counters}${t.children > 0 ? `<div class="field"><label for="ages">Alter der Kinder</label><input id="ages" data-bind="trip.childAges" value="${esc(t.childAges)}" placeholder="z. B. 4, 9" inputmode="text"></div>` : ''}</div>` : ''}
-    ${who === 'allein' || who === 'paar' ? `<p class="hint" style="padding:10px 4px 0">${who === 'paar' ? '2 Erwachsene' : '1 erwachsene Person'}, ohne Kinder. Kommen Kinder mit? <button type="button" class="link inline" data-action="who" data-value="familie">Zu „Familie mit Kindern“ wechseln</button></p>` : ''}
+    ${who === 'allein' || who === 'paar' ? `<p class="hint" style="padding:10px 4px 0">${who === 'paar' ? '2 Erwachsene' : '1 erwachsene Person'}, ohne Kinder. Kommen Kinder mit? <button type="button" class="link inline" data-action="who" data-value="familie">Zu «Familie mit Kindern» wechseln</button></p>` : ''}
     <h2>Privat oder geschäftlich?</h2>${chips(PURPOSES, k => t.purpose.includes(k), 'toggle', k => 'trip.purpose:' + k)}
     ${biz ? `<div class="stack">${counter('Tage mit Terminen', t.workDays, 'step', 'trip.workDays:-1', 'trip.workDays:1', 0, 60)}
       <div class="row"><div class="field"><label for="workFrom">Verplant von</label><input id="workFrom" type="time" data-bind="trip.workFrom" value="${esc(t.workFrom)}"></div><div class="field"><label for="workTo">bis</label><input id="workTo" type="time" data-bind="trip.workTo" value="${esc(t.workTo)}"></div></div>
       <p class="hint" style="padding:0 4px">Gilt für alle Termintage. Einzelne Tage änderst du im Programm.</p>
       <div class="field"><label for="work">Firma oder Adresse (optional)</label><input id="work" data-bind="trip.workPlace" value="${esc(t.workPlace)}" placeholder="z. B. Messe Mailand Rho"></div></div>` : ''}
-    ${biz ? `<div class="note">Nach den Terminen schlagen wir vor, was bis zum Abendessen noch Platz hat.${isPrivate(s) ? ' Danach folgen freie Tage.' : ''}</div>` : ''}`, t.purpose.length > 0];
+    ${biz ? `<div class="note">Nach den Terminen siehst du, was bis zum Abendessen noch Platz hat.${isPrivate(s) ? ' Danach folgen freie Tage.' : ''}</div>` : ''}`, t.purpose.length > 0];
 }
 
 function wizWhen() {
@@ -2345,7 +2368,7 @@ function wizWhen() {
       ${mo.opts.length ? `<h2>Wie reist du an?</h2><div class="chips">${mo.opts.map(([m]) => chip(s.travel.mode === m, 'setMode', m, `${MODES[m][1]} ${MODES[m][0]}${mo.d ? ` <span class="sub">${travelDuration(m, mo.d)}</span>` : ''}`)).join('')}</div>` : ''}
       ${needMode ? '<div class="note warn">Wähle, wie du anreist, oder geh direkt zum Vorschlag.</div>' : ''}
       ${s.travel.mode === 'flug' ? `<h2>Wie kommst du zum Flughafen?</h2>${chips(AIRPORT_ACCESS, k => s.travel.toAirport === k, 'set', k => 'travel.toAirport:' + k)}
-        <h2>Abflughafen</h2>${nearAirports(s).length ? `<div class="chips">${nearAirports(s).map(x => chip(s.travel.airport === x.name, 'setAirport', x.name, `${x.code} ${esc(x.name.replace(/^Flughafen /, ''))} <span class="sub">${Math.round(x.d)} km</span>`)).join('')}</div>` : `<p class="hint" style="padding:0 4px">${s.travel.from ? (net.busy.has('p:' + norm(s.travel.from)) ? 'Suche Flughäfen in der Nähe …' : 'Zu diesem Ort kennen wir keinen Flughafen in der Nähe. Gib ihn unten ein.') : 'Gib zuerst deinen Abreiseort an.'}</p>`}
+        <h2>Abflughafen</h2>${nearAirports(s).length ? `<div class="chips">${nearAirports(s).map(x => chip(s.travel.airport === x.name, 'setAirport', x.name, `${x.code} ${esc(x.name.replace(/^Flughafen /, ''))} <span class="sub">${Math.round(x.d)} km</span>`)).join('')}</div>` : `<p class="hint" style="padding:0 4px">${s.travel.from ? (net.busy.has('p:' + norm(s.travel.from)) ? 'Suche Flughäfen in der Nähe …' : 'In der Nähe ist kein Flughafen gespeichert. Gib ihn unten ein.') : 'Gib zuerst deinen Abreiseort an.'}</p>`}
         <div class="field" style="margin-top:12px"><label for="airportInput">Anderer Flughafen</label><input id="airportInput" data-bind="travel.airport" data-rerender="1" value="${esc(nearAirports(s).some(x => x.name === s.travel.airport) ? '' : s.travel.airport || '')}" placeholder="z. B. Flughafen Zürich"></div>` : ''}
       ${mo.note && s.travel.from ? `<p class="hint" style="padding:10px 4px 0">${esc(mo.note)}</p>` : ''}` : ''}
     <h2>Unterwegs vor Ort <span class="hint">Mehrere möglich</span></h2>${chips(LOCAL, k => s.prefs.local.includes(k), 'toggle', k => 'prefs.local:' + k)}`, s.when.nights >= 1 && !needMode && !needAirport];
@@ -2357,12 +2380,12 @@ function wizPrefs() {
     ${prog ? `${optionTiles(INTERESTS, k => p.interests.includes(k), 'toggle', k => 'prefs.interests:' + k)}
     <h2>Tempo</h2>${seg('prefs.pace', PACES)}<p class="hint" style="padding:8px 4px 0">${PACES.find(x => x[0] === p.pace)[2]}</p>` : ''}
     <h2>Budget</h2>${seg('prefs.budget', BUDGETS)}
-    ${prog ? `<h2>Abendessen</h2><p class="hint" style="margin:-4px 4px 10px">Wir rechnen mit 19:00 Uhr. Lieber früher oder später?</p>${dinnerChips()}
+    ${prog ? `<h2>Abendessen</h2><p class="hint" style="margin:-4px 4px 10px">Geplant ist 19:00 Uhr. Lieber früher oder später?</p>${dinnerChips()}
     <h2>Welche Küche magst du? <span class="hint">Mehrere möglich</span></h2>${chips(CUISINES, k => p.cuisine.includes(k), 'toggle', k => 'prefs.cuisine:' + k)}` : ''}
     ${inScope('logistik') ? `<h2>Unterkunft</h2>${chips(STAYS, k => p.stay.includes(k), 'toggle', k => 'prefs.stay:' + k)}` : ''}
     <details class="more" id="moreWishes" ${moreOpen ? 'open' : ''}><summary>Mehr Wünsche</summary>
       <h2>Besonderes</h2>${chips(SPECIAL, k => p.special.includes(k), 'toggle', k => 'prefs.special:' + k)}
-      ${prog ? `<h2>Das lassen wir aus</h2>${chips(AVOID.map(x => [x[0], x[1]]), k => p.avoid.includes(k), 'toggle', k => 'prefs.avoid:' + k)}
+      ${prog ? `<h2>Das möchtest du auslassen</h2>${chips(AVOID.map(x => [x[0], x[1]]), k => p.avoid.includes(k), 'toggle', k => 'prefs.avoid:' + k)}
       <div class="field" style="margin-top:12px"><label for="avoidText">Weitere Orte auslassen (mit Komma trennen)</label><input id="avoidText" data-bind="prefs.avoidText" value="${esc(p.avoidText)}" placeholder="z. B. Eiffelturm, Zoo"></div>` : ''}
       <div class="field" style="margin-top:14px"><label for="notes">Notizen</label><textarea id="notes" data-bind="prefs.notes" placeholder="z. B. Hotel mit Pool, Geburtstag am 3. Tag">${esc(p.notes)}</textarea></div>
       <h2>Währung</h2>${seg('prefs.currency', [['CHF', 'CHF'], ['EUR', 'EUR']])}</details>`, true];
@@ -2427,7 +2450,7 @@ const SHEETS = {
     return [what, `${rowHTML('📸', 'sun', 'Foto', { task: 'Ticket oder Buchung festhalten', prog: 'Ticket oder Reservation festhalten', pack: 'Gegenstand fotografieren' }[k], 'addPhoto')}
       ${rowHTML('✨', 'sea', k === 'prog' ? 'Aus Vorschlägen' : 'Aus Liste', { task: 'Woran viele vor der Reise denken', prog: `Ideen für ${state.plan.stops[state.plan.days[state.day].stop].city}`, pack: 'Was gerne vergessen geht' }[k], 'openSheet', 'ideas')}
       ${rowHTML('✏️', 'lilac', 'Selbst eingeben', 'Kurz aufschreiben, fertig', 'addOwn')}
-      <h3>Andere Reise</h3>${rowHTML('🌍', 'mint', 'Weitere Reise zusammenstellen', 'Diese Reiseidee bleibt gespeichert', 'tripNew')}${rowHTML('🗺️', 'sky', 'Meine Reiseideen', 'Alle gespeicherten Ideen ansehen', 'ideasOpen')}`];
+      <h3>Reiseideen</h3>${rowHTML('🌍', 'mint', 'Neue Reiseidee', 'Diese Reiseidee bleibt gespeichert', 'tripNew')}${rowHTML('🗺️', 'sky', 'Meine Reiseideen', 'Alle gespeicherten Ideen ansehen', 'ideasOpen')}`];
   },
   ideas() {
     const k = KIND[state.tab], has = t => state.own.some(o => o.kind === k && norm(o.title) === norm(t));
@@ -2451,7 +2474,7 @@ const SHEETS = {
     const modeChips = it.type === 'travel' ? `<h3>Verkehrsmittel</h3><div class="chips">${Object.keys(MODES).map(m => chip(m === it.mode, 'itemMode', `${uid}:${m}`, `${MODES[m][1]} ${MODES[m][0]}`)).join('')}</div>` : '';
     const tags = it.type === 'sight' ? it.tags.filter(t => TAG_LABEL[t]).map(t => `<span class="pill">${TAG_LABEL[t]}</span>`).join(' ') : '';
     const sd2 = startDate(state), dISO2 = sd2 ? iso(addDays(sd2, day)) : '';
-    const extra = it.type === 'food' ? `<h3>Wann?</h3><p class="hint" style="margin-bottom:8px">Wir rechnen mit 19:00 Uhr. Lieber früher oder später?</p>${dinnerChips()}<h3>Welche Küche?</h3>${chips(CUISINES, k => state.prefs.cuisine.includes(k), 'toggle', k => 'prefs.cuisine:' + k)}${restaurantListHTML(state, it.city)}<h3>Weitere suchen</h3>${linksHTML(restaurantSearchLinks(state, it.city, dISO2).filter(Boolean))}`
+    const extra = it.type === 'food' ? `<h3>Wann?</h3><p class="hint" style="margin-bottom:8px">Geplant ist 19:00 Uhr. Lieber früher oder später?</p>${dinnerChips()}<h3>Welche Küche?</h3>${chips(CUISINES, k => state.prefs.cuisine.includes(k), 'toggle', k => 'prefs.cuisine:' + k)}${restaurantListHTML(state, it.city)}<h3>Weitere suchen</h3>${linksHTML(restaurantSearchLinks(state, it.city, dISO2).filter(Boolean))}`
       : it.type === 'work' ? (() => { const w = workOf(day); return `<h3>Verplant an diesem Tag</h3><div class="row"><div class="field"><label for="wf">von</label><input id="wf" type="time" data-work="${day}:from" value="${esc(w.from)}"></div><div class="field"><label for="wt">bis</label><input id="wt" type="time" data-work="${day}:to" value="${esc(w.to)}"></div></div>`; })()
       : it.type === 'gap' ? (() => { const ideas = gapIdeas(it, day), g = gapOf(day); return `<h3>Abendessen um</h3>${dinnerChips()}<h3>${ideas.length ? 'Das passt noch' : 'Keine Idee passt in diese Zeit'}</h3>${ideas.map(p => { const [e, t] = sightTile(p); return rowHTML(e, t, p.name, `ca. ${hhmm(sightHours(p))} · ${p.desc || ''}`, 'addGap', `${uid}|${p.id}`); }).join('')}${g.h >= 0.75 && !ideas.length ? '<p class="hint">Spaziere durch die Gegend oder ruh dich vor dem Abendessen aus.</p>' : ''}`; })() : '';
     return [r.title, `<p class="hint">${text || esc(r.line)}</p>${tags ? `<p style="margin-top:8px">${tags}</p>` : ''}${modeChips}${extra}
@@ -2465,7 +2488,7 @@ const SHEETS = {
     const f = findItem(uid); if (!f) return null;
     const used = usedSights(), biz = f.d.items.some(x => x.type === 'work');
     const list = state.plan.stops[f.it.stop].pool.filter(p => !used.has(p.id) && !isAvoided(p)).sort((x, y) => biz ? y.tags.includes('b') - x.tags.includes('b') : 0).slice(0, 4);
-    return ['Anderer Vorschlag', `<p class="hint" style="margin-bottom:12px">Statt „${esc(f.it.title)}“. Antippen tauscht.</p>${list.map(p => { const [e, t] = sightTile(p); return rowHTML(e, t, p.name, p.desc || '', 'swapTo', `${uid}|${p.id}`); }).join('') || '<p class="hint">Für diesen Ort gibt es keine weiteren Vorschläge.</p>'}`];
+    return ['Anderer Vorschlag', `<p class="hint" style="margin-bottom:12px">Statt «${esc(f.it.title)}». Antippen tauscht.</p>${list.map(p => { const [e, t] = sightTile(p); return rowHTML(e, t, p.name, p.desc || '', 'swapTo', `${uid}|${p.id}`); }).join('') || '<p class="hint">Für diesen Ort gibt es keine weiteren Vorschläge.</p>'}`];
   },
   stay(city) {
     const st = state.plan.stops.find(x => x.city === city); if (!st) return null;
@@ -2485,7 +2508,7 @@ const SHEETS = {
   stays: () => ['Unterkünfte', state.plan.stops.map(stayHTML).join('')],
   costs() {
     const c = costs(state, state.plan, inScope), t = state.trip;
-    return ['Kosten', `<table class="cost">${c.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="total"><td>Total ca.</td><td>${c.total}</td></tr></table><p class="hint" style="margin-top:10px">Grobe Richtwerte für ${plural(t.adults, 'Erwachsene Person', 'Erwachsene').replace('Erwachsene Person', 'erwachsene Person')}${t.children ? ` und ${plural(t.children, 'Kind', 'Kinder')}` : ''}, Budget „${BUDGETS.find(x => x[0] === state.prefs.budget)[1]}“. Effektive Preise hängen stark von der Saison ab.</p>`];
+    return ['Kosten', `<table class="cost">${c.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="total"><td>Total ca.</td><td>${c.total}</td></tr></table><p class="hint" style="margin-top:10px">Grobe Richtwerte für ${plural(t.adults, 'Erwachsene Person', 'Erwachsene').replace('Erwachsene Person', 'erwachsene Person')}${t.children ? ` und ${plural(t.children, 'Kind', 'Kinder')}` : ''}, Budget «${BUDGETS.find(x => x[0] === state.prefs.budget)[1]}». Effektive Preise hängen stark von der Saison ab.</p>`];
   },
   platforms() {
     const hidden = state.hiddenProviders.map(k => PROVIDERS.find(p => p[0] === k)).filter(Boolean);
@@ -2493,20 +2516,26 @@ const SHEETS = {
   },
   export: () => ['Reiseplan teilen', `${inScope('logistik') && inScope('programm') ? `<h3 style="margin-top:0">Was soll hinein?</h3>${chips([['all', 'Alles'], ...Object.entries(PARTS)], k => state.view === k, 'setView', k => k)}` : ''}
     <div class="stack">${window.claude ? '' : '<button type="button" class="primary" data-action="pdf" id="pdfBtn">PDF erstellen</button>'}${btn('Als Text kopieren', 'copy')}${canPrint() ? btn('Drucken', 'print') : ''}</div><textarea id="copyBox" hidden readonly aria-label="Reiseplan als Text"></textarea>`],
-  reset: () => ['Reiseidee löschen?', `<p>„${esc(ideaName(state))}“ wird mit Programm, Packliste und Fotos gelöscht. Deine anderen Ideen bleiben.</p><div class="stack">${btn('Löschen', 'reset', '', 'primary')}${btn('Abbrechen', 'closeSheet')}</div>`],
+  reset: () => ['Reiseidee löschen?', `<p>«${esc(ideaName(state))}» wird mit Programm, Packliste und Fotos gelöscht. Deine anderen Ideen bleiben.</p><div class="stack">${btn('Löschen', 'reset', '', 'primary')}${btn('Abbrechen', 'closeSheet')}</div>`],
   trip(id) {
     const t = id === state.id ? { id, name: ideaName(state) } : loadTrips().find(x => x.id === id); if (!t) return null;
     return [t.name, `<div class="stack" style="margin-top:0">${btn(id === state.id ? 'Weiterplanen' : 'Öffnen', 'tripOpen', id, 'primary')}${btn('Als Vorlage kopieren', 'tripCopy', id)}${btn('Löschen', 'openSheet', 'tripDel:' + id, 'link danger')}</div>`];
   },
   tripDel(id) {
     const t = id === state.id ? { name: ideaName(state) } : loadTrips().find(x => x.id === id); if (!t) return null;
-    return ['Reiseidee löschen?', `<p>„${esc(t.name)}“ wird mit Programm, Packliste und Fotos gelöscht.</p><div class="stack">${btn('Löschen', 'tripDel', id, 'primary')}${btn('Abbrechen', 'closeSheet')}</div>`];
+    return ['Reiseidee löschen?', `<p>«${esc(t.name)}» wird mit Programm, Packliste und Fotos gelöscht.</p><div class="stack">${btn('Löschen', 'tripDel', id, 'primary')}${btn('Abbrechen', 'closeSheet')}</div>`];
   },
-  privacy: () => ['Hilfe und Datenschutz', `<div class="alert"><h4>Inspiration, keine Buchung</h4><p>Der Ferienplaner schlägt Reiseideen vor. Er bucht nichts und kennt keine aktuellen Preise, Öffnungszeiten oder Verfügbarkeiten. Massgebend sind immer die Angaben der Anbieter.</p></div>
-    <p class="intro"><b>Was die App will:</b> Du sammelst Reiseideen, vergleichst sie und planst weiter, wenn eine passt. Alles ohne Konto.</p>
-    <details open><summary>Was auf deinem Gerät gespeichert wird</summary><ul>
+  privacy: () => ['Hilfe', `<div class="help-sheet"><div class="alert"><h3>Inspiration, keine Buchung</h3><p>Der Ferienplaner schlägt Reiseideen vor. Er bucht nichts und kennt keine aktuellen Preise, Öffnungszeiten oder Verfügbarkeiten. Massgebend sind immer die Angaben der Anbieter.</p></div>
+    <p style="margin:0 4px 12px"><b>Was die App will:</b> Du sammelst Reiseideen, vergleichst sie und planst weiter, wenn eine passt. Alles ohne Konto.</p>
+    <details><summary>So funktioniert die App</summary><ul>
+      <li><b>Reiseidee anlegen:</b> «+» → «Neue Reiseidee» oder «Meine Reiseideen → Neue Reiseidee». Die bisherige Idee bleibt gespeichert.</li>
+      <li><b>Programm:</b> «Anderer Vorschlag» zeigt 3–4 Alternativen. Was du selbst wählst, bleibt beim Anpassen auf seinem Tag.</li>
+      <li><b>Geschäftsreise:</b> Gib an, von wann bis wann du verplant bist. Danach zeigt die App, was bis zum Abendessen noch passt.</li>
+      <li><b>Abendessen:</b> Geplant ist 19:00 Uhr. Zeit und Küche änderst du beim Abendessen im Programm.</li>
+    </ul></details>
+    <details><summary>Was auf deinem Gerät gespeichert wird</summary><ul>
       <li>Deine Reiseideen mit Zielen, Daten, Mitreisenden (nur Anzahl und Alter der Kinder), Wünschen, Programm, Häkchen und Packliste.</li>
-      <li>Freiwillig dein Vorname. Er dient nur der Begrüssung, zum Beispiel „Ciao Alex“. Ohne Vorname nutzt du die App anonym.</li>
+      <li>Freiwillig dein Vorname. Er dient nur der Begrüssung, zum Beispiel «Guten Morgen, Alex». Ohne Vorname nutzt du die App anonym.</li>
       <li>Deine Fotos von Tickets oder Reservationen. Sie bleiben auf diesem Gerät und werden nirgends hochgeladen.</li>
       <li>Online gefundene Orte, Hotels und Restaurants, damit sie nicht jedes Mal neu geladen werden.</li>
       <li>Alles liegt im Speicher deines Browsers. Es gibt keinen Server der App, kein Konto und kein Tracking.</li>
@@ -2518,20 +2547,13 @@ const SHEETS = {
       <li>Schriften und Fotos der gespeicherten Orte sind in der App enthalten und werden nicht von fremden Servern geladen.</li>
     </ul></details>
     <details><summary>Löschen</summary><ul>
-      <li>Eine Reiseidee löschst du unter „Meine Reiseideen“ mit ••• oder unter „Mehr → Diese Reiseidee löschen“.</li>
-      <li>„Alle Daten löschen“ entfernt alle Ideen, Fotos, den Namen und die gespeicherten Online-Daten von diesem Gerät.</li>
-    </ul></details>
-    <details><summary>So funktioniert die App</summary><ul>
-      <li><b>Reiseidee anlegen:</b> „+“ → „Weitere Reise zusammenstellen“ oder „Meine Reiseideen → Neue Reiseidee“. Die bisherige Idee bleibt gespeichert.</li>
-      <li><b>Programm:</b> „Anderer Vorschlag“ zeigt 3–4 Alternativen. Was du selbst wählst, bleibt beim Anpassen auf seinem Tag.</li>
-      <li><b>Geschäftsreise:</b> Gib an, von wann bis wann du verplant bist. Danach zeigt die App, was bis zum Abendessen noch passt.</li>
-      <li><b>Abendessen:</b> Wir rechnen mit 19:00 Uhr. Zeit und Küche änderst du beim Abendessen im Programm.</li>
-    </ul></details>
+      <li>Eine Reiseidee löschst du unter «Meine Reiseideen» mit ••• oder unter «Mehr → Diese Reiseidee löschen».</li>
+      <li>«Alle Daten löschen» entfernt alle Ideen, Fotos, den Namen und die gespeicherten Online-Daten von diesem Gerät.</li>
+    </ul></details></div>
     <h3>Orte online suchen</h3><div class="seg">${[['on', 'Ein'], ['off', 'Aus']].map(([k, l]) => `<button type="button" class="${(ui.online !== false) === (k === 'on') ? 'on' : ''}" aria-pressed="${(ui.online !== false) === (k === 'on')}" data-action="setOnline" data-value="${k}">${l}</button>`).join('')}</div>
     <div class="stack">${btn('Alle Daten löschen', 'openSheet', 'wipe', 'link danger')}</div>`],
   wipe: () => ['Alle Daten löschen?', `<p>Alle Reiseideen, Fotos, dein Name und die gespeicherten Online-Daten werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.</p><div class="stack">${btn('Alles löschen', 'wipe', '', 'primary')}${btn('Abbrechen', 'closeSheet')}</div>`],
-  name: () => ['Wie dürfen wir dich nennen?', `<div class="stack" style="margin-top:0"><input id="nameInput" aria-label="Dein Name" maxlength="24" value="${esc(ui.name)}" placeholder="Dein Vorname" autocomplete="given-name" enterkeyhint="done">${btn('Speichern', 'saveName', '', 'primary')}</div>`],
-  theme: () => ['Darstellung', `<div class="seg">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button type="button" class="${ui.theme === k ? 'on' : ''}" aria-pressed="${ui.theme === k}" data-action="theme" data-value="${k}">${l}</button>`).join('')}</div>`],
+  name: () => ['Wie heisst du?', `<div class="stack" style="margin-top:0"><input id="nameInput" aria-label="Dein Name" maxlength="24" value="${esc(ui.name)}" placeholder="Dein Vorname" autocomplete="given-name" enterkeyhint="done">${btn('Speichern', 'saveName', '', 'primary')}</div>`],
   refine() {
     const s = state, prog = inScope('programm');
     return ['Vorschlag anpassen', `<p class="hint">Änderungen stellen das Programm neu zusammen. Eigene Einträge, selbst gewählte Programmpunkte und Häkchen bleiben.</p>
@@ -2837,7 +2859,7 @@ async function makePdf() {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast('PDF gespeichert');
   } catch (e) {
-    toast('PDF konnte nicht erstellt werden – bitte mit Internet erneut versuchen');
+    toast('Das PDF liess sich nicht erstellen. Prüfe deine Internetverbindung und versuche es nochmals.');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'PDF erstellen'; }
   }
@@ -3014,7 +3036,7 @@ const actions = {
     const f = findItem(uid); if (!f) return;
     unpick(f.it.city, f.it.title, false);
     if (!state.excludedSights.includes(f.it.title)) state.excludedSights.push(f.it.title);
-    f.d.items.splice(f.i, 1); closeSheet(); render(); toast(`„${f.it.title}“ ausgeschlossen`);
+    f.d.items.splice(f.i, 1); closeSheet(); render(); toast(`«${f.it.title}» ausgeschlossen`);
   },
   itemMode(v) {
     const [uid, m] = v.split(':'), f = findItem(uid); if (!f || f.it.mode === m) return;
@@ -3076,7 +3098,7 @@ const actions = {
   print() {
     const area = document.getElementById('printArea');
     area.innerHTML = planText().split('\n').map(l => l.startsWith('  • ') ? `<li>${esc(l.slice(4))}</li>` : l === 'REISEPLAN' ? `<h1>Reiseplan ${esc(tripName(state, state.plan))}</h1>` : l ? `<h2>${esc(l)}</h2>` : '').join('');
-    try { window.print(); } catch { toast('Drucken ist hier nicht möglich – nutze „PDF erstellen“'); }
+    try { window.print(); } catch { toast('Drucken ist hier nicht möglich – nutze «PDF erstellen»'); }
   },
   async copy() {
     const text = planText();
