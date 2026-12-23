@@ -30,7 +30,7 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 - **Packliste:** rund 60–90 Sachen in aufklappbaren Gruppen (Dokumente & Geld, Kleider, Bad & Gesundheit, Technik, unterwegs, Strand/Berge/Sport, Kinder, Hund, Termine, vor der Abreise zu Hause), passend zu Dauer, Jahreszeit, Land, Ferienart, Kindern, Hund und Terminen
 - **Mehr:** Angaben bearbeiten, Vorschlag anpassen, Verbindungen, Unterkünfte, Kosten, Plattformen, Reiseplan teilen, Name, hell/dunkel
 
-**„+“** ergänzt je nach Tab Aufgaben, Programmpunkte oder Packsachen: per Foto, aus einer Liste oder selbst eingegeben; dazu „Weitere Reise zusammenstellen“ und „Meine Reiseideen“. Fotos bleiben auf dem Gerät (IndexedDB).
+**„+“** ergänzt je nach Tab Aufgaben, Programmpunkte oder Packsachen: per Foto, aus einer Liste oder selbst eingegeben; dazu „Neue Reiseidee“ und „Meine Reiseideen“. Fotos bleiben auf dem Gerät (IndexedDB).
 
 **Vorschlag anpassen:** Tempo, Budget, Interessen, Nächte pro Station, Stationen hinzufügen/weglassen, neue Ideen; Anbieter überall ausblendbar. KI-Plan und Anpassungen per Freitext über Claude nur in der veröffentlichten Version (Capability `sample`)
 
