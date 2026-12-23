@@ -32,7 +32,7 @@ Die volle App-Farbe kommt **nur** vor bei: aktivem Tab, „+“-Button, fällige
 | (neu) | #1E7FD8 Himmelblau | frei |
 | (neu) | #0E9384 Türkis | frei |
 | (neu) | #5E8A1E Moos | frei |
-| (neu) | #B07A08 Senf | frei |
+| Ausschnitte (Artikel) | #B07A08 Senf für Ringe, dunkler #8A5F00 für Text; Flächen (Plus, Tab-Pill) leuchtend gelb #FFCB1F mit schwarzem Symbol | vergeben |
 | (neu) | #C2185B Himbeere | frei |
 | (neu) | #4F6A78 Schiefer | frei |
 
@@ -61,9 +61,12 @@ Alle Farben haben mindestens 3:1 Kontrast zu Weiss und zu #121315. Eine vergeben
 - **Karte (Kern):** links quadratische Kachel 52×52 (Emoji auf Pastellfläche, Foto oder Plakat-Ausschnitt), Mitte Titel + genau 1 Statuszeile, rechts **Abhak-Kreis 44×44** für Einhand-Bedienung.
   - Offen: grauer Ring. **Fällig:** Ring 3 px in App-Farbe + heller Halo, Statuszeile in App-Farbe 800. **Erledigt:** grau gefüllt mit weissem Häkchen, Titel durchgestrichen, Kachel entsättigt.
 - **Kopfkarte (Hero):** 196 px hoch, Radius 24, flache Illustration der App-Welt unten, oben ein Satz mit Stimmung („Heute ist Giesstag 💧“, „Noch 23 Tage 🏖️“) + eine Zeile Fakten, rechts optional Fortschrittsring (z. B. 1/4). Medien-Apps: grosses Plakat oder laufende Sendung mit Fortschrittsbalken.
-- **Begrüssung:** „Guten Morgen, Pascal ☀️“ als Seitentitel (Fredoka 28), darunter Datum oder Kontext.
+- **Startbildschirm (Kopf, immer in dieser Reihenfolge):** 1. App-Name klein (Nunito 15 px/700, Text gedämpft). 2. Begrüssung als Seitentitel (Fredoka 28) mit dem festen Emoji der App, z. B. „Guten Morgen, Pascal 💊“; rechts auf gleicher Höhe der Chip „Hilfe“. 3. Aktuelles Datum („Mittwoch, 23. Dezember“). Begrüssung: vor 11 Uhr „Guten Morgen“, vor 18 Uhr „Hallo“, danach „Guten Abend“.
+- **Emoji der App:** passt zum Zweck und wechselt nicht mit der Tageszeit. Medikamente 💊, Ferienplaner ☀️, Garten 🌱, TV-Replay 📺, Ausschnitte ✂️. Bei einer neuen App eines vorschlagen und bestätigen lassen.
+- **Hilfe:** Chip „Hilfe“ (nur Text) rechts neben dem Titel auf jedem Haupt-Tab. Öffnet ein Bottom-Sheet mit Karten zum Aufklappen („Zeigen“ / „Zuklappen“).
 - **Abschnitt:** Titel in Fredoka 17 links, Zähler-Pill rechts („3 offen“).
-- **Tab-Leiste:** 4 Tabs, 88 px hoch, aktiver Tab in App-Farbe mit hellem Pill (15 % Deckkraft) hinter dem Icon.
+- **Tab-Leiste:** 4 Tabs, der letzte rechts heisst immer „Mehr“ (nie „Profil“ oder „Einstellungen“), 88 px hoch, aktiver Tab in App-Farbe mit hellem Pill (15 % Deckkraft) hinter dem Icon.
+- **Darstellung:** steht ganz am Ende von „Mehr“, danach kommt nichts mehr. Umschalter mit drei Feldern: „☀️ Hell“, „🌙 Dunkel“, „Wie das Gerät“. Die Wahl bleibt auf dem Gerät gespeichert.
 - **„+“-Button:** 62×62, Radius 22, leicht gedreht (−4°), App-Farbe mit farbigem Schatten, rechts unten über der Tab-Leiste. Öffnet immer ein Bottom-Sheet mit **drei Wegen: Foto · Aus Liste/Vorlage · Selbst eingeben**.
 - **Knöpfe:** Primär schwarz (dunkel: weiss), 56 px hoch, Radius 18. Sekundär weisse Karte. Nie die App-Farbe für Knöpfe.
 - **Chips:** 36 px, Radius 18, Karte mit Schatten; aktiv = Textfarbe gefüllt.
@@ -108,6 +111,8 @@ Schriften aus `assets/fonts/` per `@font-face` laden. Breite Poster (> 2400 px) 
 
 - [ ] App-Farbe nur bei Tab, „+“ und fälligen Aufgaben
 - [ ] Jede Karte: Kachel links, Titel + 1 Zeile, Kreis 44 px rechts; nichts abgeschnitten, „+“ verdeckt keinen Kreis
+- [ ] Startbildschirm: App-Name, Begrüssung mit App-Emoji, rechts „Hilfe“, zuletzt das Datum
+- [ ] „Hilfe“ auf jedem Haupt-Tab, letzter Tab heisst „Mehr“, Darstellung ganz am Ende davon
 - [ ] Hell und Dunkel geprüft
 - [ ] Einstieg: erstes Ergebnis ohne Konto/Schlüssel, Pflichtschritte minimal
 - [ ] Icon ohne Text, in 29 px erkennbar, alle drei Varianten exportiert
