@@ -985,7 +985,6 @@ const GENERIC = [
   'Food-Tour;f,a,b;Lokale Spezialitäten probieren',
   'Museen;k,kid;Die wichtigsten Museen vor Ort',
   'Aussichtspunkte & Natur;n,sp;Wanderung oder Aussichtspunkt in der Umgebung',
-  'Boots- oder Stadtrundfahrt;kid,b;Einen ersten Überblick verschaffen',
   'Strand & Baden;s,kid;Die schönsten Strände der Umgebung',
   'Märkte & Shopping;sh,f;Lokale Märkte und Einkaufsstrassen',
   'Wellness & Spa;w;Entspannung im Spa',
@@ -1094,7 +1093,7 @@ function normTrip(st) {
 }
 normTrip(state);
 // Nach Änderungen an den Vorschlägen den gespeicherten Plan neu berechnen (eigene Wahl bleibt)
-const PLAN_V = 2;
+const PLAN_V = 3;
 if (state.planV !== PLAN_V) { state.plan = null; state.planV = PLAN_V; }
 // Name und Darstellung gelten für die App, nicht für die einzelne Reise
 const UI_KEY = 'ferienplaner.ui';
@@ -1267,7 +1266,7 @@ function knownSights(city) {
   const extra = netSights(city).filter(x => { const n = norm(x.name); return !own.some(o => norm(o.name).includes(n) || n.includes(norm(o.name))) && !sig(x.name).some(w => words.has(w)); })
     .map((x, i) => ({ id: `${city}#o${i}`, name: x.name, query: `${x.name} ${city}`, tags: x.tags.split(','), desc: x.desc, city, wiki: x.wiki, extra: true }));
   const beach = own.some(x => x.tags.includes('s'));
-  return own.concat(extra, GENERIC.map((r, i) => ({ ...parseSight(r, city, i, true), extra: true })).filter(x => !/^Top-Seh/.test(x.name) && (beach || !x.tags.includes('s'))));
+  return own.concat(extra, GENERIC.map((r, i) => ({ ...parseSight(r, city, i, true), extra: true })).filter(x => !/^Top-Seh/.test(x.name) && !own.some(o => norm(o.name) === norm(x.name)) && !(OUTING_BASE.has(city) && /^Altstadt/.test(x.name)) && (beach || !x.tags.includes('s'))));
 }
 function rankSights(city, unknown, s, rand, aiStop) {
   const ints = effectiveInterests(s), fam = isFamily(s);
@@ -1397,18 +1396,111 @@ function modeOptions(s) {
   return { opts, d, note: `Distanz ${s.travel.from} → ${first.city}: ca. ${Math.round(d)} km Luftlinie.` };
 }
 
+const travelHours = (mode, d) => ({ flug: 1.6 + d / 750, bahn: 0.3 + d * 1.25 / 110, auto: d * 1.25 / 85, bus: d * 1.25 / 65, faehre: d * 1.2 / 45 }[mode] || 0);
 function travelDuration(mode, d) {
   if (d == null) return '';
-  const h = { flug: 1.6 + d / 750, bahn: 0.3 + d * 1.25 / 110, auto: d * 1.25 / 85, bus: d * 1.25 / 65, faehre: d * 1.2 / 45 }[mode];
+  const h = travelHours(mode, d);
   if (!h) return '';
   const hh = Math.floor(h), mm = Math.round((h - hh) * 60 / 15) * 15;
   return hh ? `ca. ${hh} h${mm ? ' ' + mm + ' min' : ''}` : `ca. ${mm || 15} min`;
 }
 
+/* ---------- Zeitlogik: was passt in einen Tag? ---------- */
+const FULL_DAY = 8, HALF_DAY = 4.5;
+const FULL_TRIPS = new Set(['Loch Lomond', 'Jungfraujoch', 'Universal Studios Japan', 'Disneyland Paris', "Val d'Orcia & Pienza", 'Garfagnana', 'Gardasee-Ausflug', 'Caminito del Rey', 'Costa Brava Buchten', 'Krka-Nationalpark', 'Bootstour Blaue Grotte', 'Zugspitze', 'Mürren & Schilthorn', 'Pilatus (Goldene Rundfahrt)', 'Käsemarkt Edam oder Alkmaar', 'Cotswolds-Tour', 'Titlis & Cliff Walk'].map(norm));
+const HALF_TRIPS = new Set(['Schloss Versailles', 'Potsdam & Sanssouci', 'Murano & Burano', 'Weintour Montalcino & Brunello', 'Chianti-Weintour', 'Volterra', 'Schifffahrt auf dem Comer See', 'Villa del Balbianello', 'Îles de Lérins', 'Dalí-Museum Figueres', 'Bootsfahrt nach Sa Calobra', 'Holzzug Palma–Sóller', 'Cap de Formentor',
+  'Serra de Tramuntana & Valldemossa', 'Strand Es Trenc', 'Bootstour Südküste', 'Loch Ness & Urquhart Castle', 'Schloss Neuschwanstein', 'Eibsee', 'First Cliff Walk', 'Bachalpsee-Wanderung', 'Eiger Express', 'Wengen & Männlichen', 'Grindelwald First', 'Mittelallalin & Eispavillon', 'Pakleni-Inseln', 'Sound-of-Music-Tour', 'Nordkettenbahn',
+  'Swarovski Kristallwelten', 'Dachstein Eishöhle', 'Salzwelten Hallstatt', 'Katamaran-Tour', 'Èze & Corniche', 'Strände von Cascais', 'Rigi', 'Vierwaldstättersee-Schiff', 'Brienzersee-Schiff', 'Gornergrat-Bahn', 'Matterhorn Glacier Paradise', '5-Seenweg', 'Kap Sounion', 'Riviera-Strände', 'Insel Lokrum', 'Freiheitsstatue & Ellis Island', 'Wüstensafari',
+  'Via Appia Antica mit dem Velo', 'Harry Potter Studio Tour', 'Greenwich', 'Kew Gardens', 'Tibidabo', 'Wannsee & Pfaueninsel', 'Torcello', 'Keukenhof (Frühling)', 'Prinzeninseln', 'Coney Island', 'Uetliberg', 'Zoo Zürich', 'Felsenegg mit der Luftseilbahn', 'Marineland', 'Wanderung nach Deià', 'Kraterwanderung Fira–Oia'].map(norm));
+// Orte, von denen aus man vor allem Ausflüge macht (keine Stadtrundfahrt)
+const OUTING_BASE = new Set(['Interlaken', 'Grindelwald', 'Lauterbrunnen', 'Zermatt', 'Saas-Fee', 'Engelberg', 'Garmisch-Partenkirchen', 'Füssen', 'Hallstatt', 'Santorini', 'Sóller']);
+// Kleinere Städte: zu Fuss statt mit dem Bus
+const WALK_TOWNS = new Set(['Siena', 'Pisa', 'Lucca', 'San Gimignano', 'Verona', 'Como', 'Cannes', 'Antibes', 'Córdoba', 'Girona', 'Alcúdia', 'Inverness', 'Bath', 'Oxford', 'Split', 'Hvar', 'Dubrovnik']);
+// Grobe Dauer eines Programmpunkts in Stunden, inklusive Weg
+function sightHours(sg) {
+  const name = norm(sg.title || sg.name || ''), text = `${name} ${norm(sg.desc || '')}`, tags = sg.tags || [];
+  if (name === 'schloss neuschwanstein' && sg.city === 'München') return FULL_DAY;
+  if (HALF_TRIPS.has(name) || /halbtag/.test(text)) return HALF_DAY;
+  if (FULL_TRIPS.has(name) || /tagesausflug|tagestour|ganztag|day trip|full.day/.test(text)) return FULL_DAY;
+  if (/stadtrundfahrt|altstadt-rundgang/.test(name)) return 2;
+  if (/ausflug|weintour|wanderung|safari|nationalpark|freizeitpark/.test(name)) return HALF_DAY;
+  if (/food-tour|kochkurs/.test(name)) return 3;
+  if (/museum|musee|museo|museen|galerie|galleri|gallery|uffizien|louvre|prado|zoo|aquarium/.test(name)) return 2.5;
+  if (tags.includes('b')) return 1.5;
+  return tags.includes('sp') || tags.includes('s') ? 3 : 2;
+}
+const isTrip = sg => sightHours(sg) >= FULL_DAY;
+const isEvening = sg => /am abend|bei nacht|abend$|nachtleben|clubs|ruinenbars|reeperbahn|flamenco|fado|musical|broadway|jazz|heuriger/.test(norm(sg.title || sg.name));
+const durationText = sg => { const h = sightHours(sg); return h >= FULL_DAY ? 'Ganzer Tag' : h >= HALF_DAY ? 'Halber Tag' : `ca. ${hhmm(h)}`; };
+const perDayOf = s => ({ entspannt: 2, ausgewogen: 3, intensiv: 4 }[s.prefs.pace] || 3) - (isFamily(s) && s.prefs.pace === 'intensiv' ? 1 : 0);
+// Wie viel Zeit und wie viele Programmpunkte hat ein Tag? An Reisetagen zählt, was nach der Fahrt bleibt.
+function dayRoom(d, s) {
+  const per = perDayOf(s), full = { entspannt: 5.5, ausgewogen: 7, intensiv: 9 }[s.prefs.pace] || 7;
+  const leg = d.items.find(x => x.type === 'travel'), A = leg && coordsOf(leg.from), B = leg && coordsOf(leg.to);
+  const h = A && B ? travelHours(leg.mode, dist(A, B)) + (leg.mode === 'flug' ? 1.5 : 0) : null;
+  if (d.kind === 'departure') return { hours: h != null && leg.mode !== 'flug' && h > 6 ? 0 : 2.5, count: per >= 3 ? 1 : 0 };
+  if (d.kind === 'full') return { hours: full, count: per };
+  const hours = h == null ? 3 : clamp(toH(s.prefs.dinner || '19:00') - 10.5 - h, 0, full);
+  return { hours, count: hours < 1.5 ? 0 : hours >= 5 ? Math.max(1, per - 1) : 1 };
+}
+const sightsOf = d => d.items.filter(x => x.type === 'sight');
+const hoursOf = list => list.reduce((x, it) => x + sightHours(it), 0);
+// Vor dem Abendessen bzw. der Rückreise einfügen, die Stadtrundfahrt zuerst
+function insertSight(d, it) {
+  const first = d.items.findIndex(x => x.type === 'sight'), end = d.items.findIndex(x => x.type === 'food' || (d.kind === 'departure' && x.type === 'travel'));
+  const eve = d.items.findIndex(x => x.type === 'sight' && isEvening(x));
+  const at = it.lead && first >= 0 ? first : eve >= 0 && !isEvening(it) ? eve : end >= 0 ? end : d.items.length;
+  d.items.splice(at, 0, it);
+}
+// Überblick zum Start: Stadtrundfahrt in Städten, Altstadt-Rundgang in kleineren Orten
+function leadName(city) {
+  if (OUTING_BASE.has(city)) return '';
+  const big = CITIES[city] ? !WALK_TOWNS.has(city) : (placeInfo(city)?.pop || 0) >= 100000;
+  return `${big ? 'Stadtrundfahrt' : 'Altstadt-Rundgang'} ${city}`;
+}
+function withLead(city, pool, s) {
+  const name = leadName(city); if (!name) return pool;
+  const own = pool.find(p => norm(p.name) === norm(name)) || pool.find(p => /stadtrundfahrt|hop.on|sightseeing/.test(norm(p.name)))
+    || (/^Altstadt/.test(name) && pool.find(p => /altstadt/.test(norm(p.name)) && !isTrip(p)));
+  if (own) return pool.map(p => p === own ? { ...p, lead: true } : p);
+  const big = /^Stadtrundfahrt/.test(name);
+  const sg = { id: `${city}#t`, name, query: name, tags: ['k', 'kid', 'b'], city, lead: true, desc: big ? 'Zum Start einen Überblick über die Stadt gewinnen' : 'Zum Start die Altstadt zu Fuss entdecken' };
+  return isAvoided(sg, s) ? pool : [sg, ...pool];
+}
+// Nach einer eigenen Wahl den Tag stimmig machen: Vorschläge, für die keine Zeit bleibt, fallen weg
+function fitDay(i, refill) {
+  const plan = state.plan, d = plan.days[i], room = dayRoom(d, state), out = [];
+  if (!d || d.items.some(x => x.type === 'work')) return out;
+  const trip = () => sightsOf(d).some(isTrip), max = () => trip() ? FULL_DAY : room.hours;
+  for (let list = sightsOf(d); hoursOf(list) > max(); list = sightsOf(d)) {
+    const auto = list.filter(x => !isPicked(x)), it = auto.filter(x => !x.lead).pop() || auto.pop(); if (!it) break;
+    d.items.splice(d.items.indexOf(it), 1); out.push(it);
+  }
+  if (refill && !trip()) while (sightsOf(d).length < room.count) {
+    const left = room.hours - hoursOf(sightsOf(d)), used = usedSights();
+    const sg = plan.stops[d.stop].pool.find(p => !used.has(p.id) && !isAvoided(p) && !isTrip(p) && !(isEvening(p) && (d.kind === 'departure' || sightsOf(d).some(isEvening))) && sightHours(p) <= left); if (!sg) break;
+    insertSight(d, sightItem(sg, d.stop));
+  }
+  if (trip()) d.items = d.items.filter(x => x.type !== 'free');
+  // Verdrängte Stadtrundfahrt auf den nächsten passenden Tag schieben
+  const lead = out.find(x => x.lead), next = lead ? plan.days.findIndex((x, k) => k > i && x.stop === d.stop && x.kind === 'full' && !x.items.some(y => y.type === 'work') && !sightsOf(x).some(isTrip)) : -1;
+  if (next >= 0) { insertSight(plan.days[next], lead); fitDay(next); }
+  return out;
+}
+// Wie viel Zeit ist an diesem Tag noch frei (ohne den Programmpunkt, der ersetzt wird)?
+function freeHours(i, except) {
+  const d = state.plan.days[i];
+  if (d.items.some(x => x.type === 'work')) return gapOf(i).left + (except ? sightHours(except) : 0);
+  return dayRoom(d, state).hours - hoursOf(sightsOf(d).filter(x => x !== except));
+}
+
 function generatePlan(s) {
+  // Früherer Sammelpunkt heisst jetzt Stadtrundfahrt
+  const old = n => String(n).replace(/^Boots- oder Stadtrundfahrt (.+)$/, (m, c) => leadName(c) || m);
+  [...(s.picks || []), ...(s.dropped || [])].forEach(p => { p.name = old(p.name); });
+  s.excludedSights = s.excludedSights.map(old);
   const stops = buildStops(s);
   const rand = mulberry32(s.seed * 31 + 3);
-  const perDay = { entspannt: 2, ausgewogen: 3, intensiv: 4 }[s.prefs.pace] - (isFamily(s) && s.prefs.pace === 'intensiv' ? 1 : 0);
   let workLeft = isBusiness(s) ? clamp(s.trip.workDays, 0, 60) : 0;
   let uid = 0;
   const mk = o => ({ uid: 'i' + (++uid), ...o });
@@ -1418,17 +1510,18 @@ function generatePlan(s) {
 
   plan.stops = stops.map(st => {
     const aiStop = st.ai ? s.ai.stops.find(x => x.city === st.city) : null;
-    return { ...st, pool: orderPool(st.city, rankSights(st.city, st.unknown, s, rand, aiStop), s), restaurants: aiStop?.restaurants || [] };
+    return { ...st, pool: orderPool(st.city, withLead(st.city, rankSights(st.city, st.unknown, s, rand, aiStop), s), s), restaurants: aiStop?.restaurants || [] };
   });
   const restCount = {};
-  const take = (si, preferBiz) => {
-    const pool = plan.stops[si].pool;
-    let sg = preferBiz ? pool.find(p => !used.has(p.id) && p.tags.includes('b')) : null;
-    sg = sg || pool.find(p => !used.has(p.id));
-    if (!sg) return null;
-    used.add(sg.id);
-    return mk({ type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop: si });
-  };
+  const toItem = (sg, si) => mk({ type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop: si, ...(sg.lead ? { lead: true } : {}) });
+  // Eigene Wahl zuerst: für ihren Tag reservieren
+  const picks = (s.picks || []).map(p => {
+    const si = plan.stops.findIndex(st => norm(st.city) === norm(p.city)), sg = si >= 0 && plan.stops[si].pool.find(x => norm(x.name) === norm(p.name));
+    if (sg) used.add(sg.id);
+    return sg ? { si, sg, day: p.day } : null;
+  }).filter(Boolean);
+  const droppedKeys = new Set((s.dropped || []).map(d => pickKey(d.city, d.name)));
+  const leadOf = si => plan.stops[si].pool.find(p => p.lead && !used.has(p.id) && !droppedKeys.has(pickKey(p.city, p.name)));
   const food = (si) => {
     const rs = plan.stops[si].restaurants; const k = restCount[si] = (restCount[si] ?? -1) + 1;
     return mk({ type: 'food', city: plan.stops[si].city, stop: si, rest: rs.length ? rs[k % rs.length] : null });
@@ -1447,14 +1540,10 @@ function generatePlan(s) {
         if (si === 0 && mode === 'flug' && s.travel.toAirport) items.push(mk({ type: 'airport', dir: 'hin', stop: si }));
         items.push(mk({ type: 'travel', from, to: st.city, mode, dir: si === 0 ? 'hin' : 'transfer', stop: si }));
         items.push(mk({ type: 'checkin', city: st.city, stop: si }));
-        const x = take(si, true); if (x) items.push(x);
       } else if (workLeft > 0) {
         workLeft--;
         items.push(mk({ type: 'work', city: st.city, stop: si }));
         items.push(mk({ type: 'gap', city: st.city, stop: si }));
-      } else {
-        for (let k = 0; k < perDay; k++) { const x = take(si, false); if (x) items.push(x); }
-        if (items.length < perDay) items.push(mk({ type: 'free', city: st.city, stop: si }));
       }
       items.push(food(si));
       plan.days.push({ kind, stop: si, items });
@@ -1465,16 +1554,51 @@ function generatePlan(s) {
   const lastSi = plan.stops.length - 1;
   if (lastSi >= 0) {
     const items = [mk({ type: 'checkout', city: plan.stops[lastSi].city, stop: lastSi })];
-    if (perDay >= 3 && workLeft === 0) { const x = take(lastSi, true); if (x) items.push(x); }
     const last = plan.stops[lastSi].city;
     const backMode = s.travel.mode || travelMode(last, origin, s);
     items.push(mk({ type: 'travel', from: last, to: origin, mode: backMode, dir: 'rueck', stop: lastSi }));
     if (backMode === 'flug' && s.travel.toAirport) items.push(mk({ type: 'airport', dir: 'rueck', stop: lastSi }));
     plan.days.push({ kind: 'departure', stop: lastSi, items });
   }
+  fillDays(plan, s, { picks, used, leadOf, toItem, mk });
   plan.uid = uid;
-  placePicks(plan, s);
   return plan;
+}
+// Tage füllen: eigene Wahl, dann Stadtrundfahrt am ersten Tag, dann was zeitlich noch passt
+function fillDays(plan, s, { picks, used, leadOf, toItem, mk }) {
+  plan.stops.forEach((st, si) => {
+    const days = plan.days.map((d, i) => ({ d, n: i - st.firstDay, room: dayRoom(d, s), work: d.items.some(x => x.type === 'work') })).filter(x => x.d.stop === si);
+    const mine = picks.filter(p => p.si === si), base = OUTING_BASE.has(st.city);
+    const left = x => x.room.hours - hoursOf(sightsOf(x.d));
+    const loose = mine.filter(p => { const t = days.find(x => x.n === p.day); if (t) insertSight(t.d, toItem(p.sg, si)); return !t; });
+    loose.forEach(p => {
+      const h = sightHours(p.sg), open = days.filter(x => !x.work && x.d.kind !== 'departure');
+      const t = open.find(x => isTrip(p.sg) ? x.d.kind === 'full' && !sightsOf(x.d).length : left(x) >= h) || open.sort((a, b) => left(b) - left(a))[0] || days[0];
+      if (t) insertSight(t.d, toItem(p.sg, si));
+    });
+    let fullNo = 0, lastTrip = -9;
+    days.forEach(x => {
+      if (x.work) return;
+      const { d, room } = x, has = () => sightsOf(d), isFull = d.kind === 'full';
+      if (isFull) fullNo++;
+      if (has().some(isTrip)) { lastTrip = x.n; return; }
+      const add = sg => { used.add(sg.id); insertSight(d, toItem(sg, si)); };
+      const lead = leadOf(si);
+      if (lead && left(x) >= sightHours(lead)) add(lead);
+      // Tagesausflüge erst, wenn für die Stadt selbst schon ein voller Tag da war, und nicht zwei hintereinander
+      const tripOk = isFull && (base || (fullNo >= 2 && lastTrip < x.n - 1));
+      while (has().length < room.count) {
+        const free = left(x), empty = !has().length, short = !isFull;
+        const ok = p => !used.has(p.id) && !p.lead && !(isEvening(p) && (d.kind === 'departure' || has().some(isEvening))) && (isTrip(p) ? tripOk && empty : sightHours(p) <= free);
+        const sg = (short && st.pool.find(p => ok(p) && p.tags.includes('b'))) || st.pool.find(ok)
+          || (empty && isFull && fullNo >= 2 && st.pool.find(p => !used.has(p.id) && isTrip(p)));
+        if (!sg) break;
+        add(sg);
+        if (isTrip(sg)) { lastTrip = x.n; return; }
+      }
+      if (isFull && has().length < room.count && left(x) >= 2) { const f = d.items.findIndex(y => y.type === 'food'); d.items.splice(f, 0, mk({ type: 'free', city: st.city, stop: si })); }
+    });
+  });
 }
 /* Selbst gewählte Programmpunkte: zuerst einplanen und auf den gewählten Tag legen */
 const pickKey = (city, name) => norm(city) + '|' + norm(name);
@@ -1485,33 +1609,6 @@ function orderPool(city, pool, s) {
   const front = picks.map(p => byName.get(norm(p.name))).filter(Boolean);
   const ids = new Set(front.map(p => p.id)), rest = pool.filter(p => !ids.has(p.id));
   return [...front, ...rest.filter(p => !dropped.has(pickKey(city, p.name))), ...rest.filter(p => dropped.has(pickKey(city, p.name)))];
-}
-function placePicks(plan, s) {
-  const insertAt = (d, it) => { const f = d.items.findIndex(x => x.type === 'food' || (d.kind === 'departure' && x.type === 'travel')); d.items.splice(f >= 0 ? f : d.items.length, 0, it); };
-  const wanted = new Set((s.picks || []).map(q => pickKey(q.city, q.name)));
-  const dropped = new Set((s.dropped || []).map(d => pickKey(d.city, d.name)));
-  const mkSight = (sg, si) => { plan.uid++; return { uid: 'i' + plan.uid, type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop: si }; };
-  (s.picks || []).forEach(p => {
-    const si = plan.stops.findIndex(st => norm(st.city) === norm(p.city)); if (si < 0) return;
-    const st = plan.stops[si], days = plan.days.map((d, i) => ({ d, i })).filter(x => x.d.stop === si);
-    let found = null;
-    for (const x of days) { const k = x.d.items.findIndex(it => it.type === 'sight' && norm(it.title) === norm(p.name)); if (k >= 0) { found = { ...x, k }; break; } }
-    const target = p.day != null ? days.find(x => x.i - st.firstDay === p.day) : null;
-    if (found && (!target || target.i === found.i)) return;
-    let it;
-    if (found) {
-      it = found.d.items.splice(found.k, 1)[0];
-      // Lücke am ursprünglichen Tag mit dem nächsten Vorschlag füllen
-      const used = new Set(plan.days.flatMap(d => d.items).filter(x => x.type === 'sight').map(x => x.sightId));
-      const sg = st.pool.find(x => !used.has(x.id) && !wanted.has(pickKey(x.city, x.name)) && !dropped.has(pickKey(x.city, x.name)));
-      if (sg) insertAt(found.d, mkSight(sg, si));
-    } else {
-      const sg = st.pool.find(x => norm(x.name) === norm(p.name)); if (!sg) return;
-      it = mkSight(sg, si);
-    }
-    const dest = target || days.filter(x => x.d.kind !== 'departure').sort((a, b) => a.d.items.length - b.d.items.length)[0] || days[0];
-    if (dest) insertAt(dest.d, it);
-  });
 }
 const isPicked = it => (state.picks || []).some(p => pickKey(p.city, p.name) === pickKey(it.city, it.title));
 function addPick(city, name, dayIdx) {
@@ -1975,7 +2072,7 @@ function packOf(s, plan) {
 
 /* ---------- Programmpunkte ---------- */
 const TAG_TILE = { k: ['🏛️', 'lilac'], f: ['🍝', 'peach'], n: ['🏞️', 'leaf'], s: ['🏖️', 'sea'], a: ['🍸', 'rose'], sh: ['🛍️', 'rose'], w: ['🧖', 'mint'], sp: ['🚴', 'leaf'], kid: ['🎡', 'sun'], b: ['🌆', 'sun'] };
-const NAME_TILE = [[/\bdom\b|kirche|kathedrale|basilika|munster|abbey|petersdom|sagrada/, '⛪', 'lilac'], [/moschee|mezquita/, '🕌', 'mint'], [/schrein|tempel|taisha/, '⛩️', 'rose'], [/muse|galleri|galerie|uffizien|louvre|prado/, '🖼️', 'sand'], [/schloss|burg|castle|palast|palazzo|festung/, '🏰', 'lilac'], [/boot|schiff|grachten|gondel|kanal/, '⛵', 'sea'], [/brucke|bridge|ponte/, '🌉', 'sky'], [/markt|mercato|mercado/, '🧺', 'peach'], [/turm|tower|torre/, '🗼', 'sky'], [/garten|park/, '🌳', 'leaf']];
+const NAME_TILE = [[/stadtrundfahrt/, '🚌', 'sky'], [/\bdom\b|kirche|kathedrale|basilika|munster|abbey|petersdom|sagrada/, '⛪', 'lilac'], [/moschee|mezquita/, '🕌', 'mint'], [/schrein|tempel|taisha/, '⛩️', 'rose'], [/muse|galleri|galerie|uffizien|louvre|prado/, '🖼️', 'sand'], [/schloss|burg|castle|palast|palazzo|festung/, '🏰', 'lilac'], [/boot|schiff|grachten|gondel|kanal/, '⛵', 'sea'], [/brucke|bridge|ponte/, '🌉', 'sky'], [/markt|mercato|mercado/, '🧺', 'peach'], [/turm|tower|torre/, '🗼', 'sky'], [/garten|park/, '🌳', 'leaf']];
 function sightTile(it) {
   const n = norm(it.title || it.name);
   const hit = NAME_TILE.find(([re]) => re.test(n));
@@ -1990,8 +2087,8 @@ function itemInfo(it, dayIdx) {
   const set = o => { r = { ...r, ...o }; };
   if (it.type === 'sight') {
     const [emoji, tint] = sightTile(it);
-    set({ emoji, tint, title: it.title, line: (isPicked(it) ? 'Deine Wahl · ' : '') + it.desc, key: `sight:${it.city}:${it.title}`,
-      links: [a(L.gyg(it.query, dISO), 'Tickets & Touren'), a(L.maps(it.query), 'Karte'), a(L.uber(it.query), 'Uber'), a(L.wiki(st.unknown && String(it.sightId).includes('#g') ? it.city : it.title), 'Wikipedia')] });
+    set({ emoji, tint, title: it.title, line: [isPicked(it) ? 'Deine Wahl' : '', durationText(it), it.desc].filter(Boolean).join(' · '), key: `sight:${it.city}:${it.title}`,
+      links: [a(L.gyg(it.query, dISO), 'Tickets & Touren'), a(L.maps(it.query), 'Karte'), a(L.uber(it.query), 'Uber'), a(L.wiki(String(it.sightId).includes('#g') || String(it.sightId).endsWith('#t') ? it.city : it.title), 'Wikipedia')] });
   } else if (it.type === 'travel') {
     const mode = MODES[it.mode] || ['Fahrt', '🧭'], A = coordsOf(it.from), B = coordsOf(it.to), d = A && B ? dist(A, B) : null;
     set({ emoji: mode[1], tint: MODE_TINT[it.mode], key: legKey(it), title: `${{ hin: 'Anreise', rueck: 'Rückreise', transfer: 'Weiterreise' }[it.dir]} ${it.dir === 'rueck' ? `ab ${it.from}` : `nach ${it.to}`}`,
@@ -2034,15 +2131,6 @@ function gapOf(i) {
   const from = toH(workOf(i).to) + 0.25, to = toH(state.prefs.dinner || '19:00');
   const own = state.plan.days[i].items.filter(x => x.type === 'sight').reduce((x, it) => x + sightHours(it), 0);
   return { from: fromH(Math.min(from, to)), to: state.prefs.dinner || '19:00', h: Math.max(0, to - from), left: Math.max(0, to - from - own) };
-}
-// Grobe Dauer eines Programmpunkts in Stunden
-function sightHours(sg) {
-  const n = norm(sg.title || sg.name || '');
-  if (/tagesausflug|ausflug|weintour|wanderung|tour durch|insel|day trip/.test(n)) return 4;
-  if ((sg.tags || []).includes('sp') || (sg.tags || []).includes('s')) return 3;
-  if (/museum|muse|galerie|gallery|uffizien|louvre|prado|zoo|aquarium/.test(n)) return 2;
-  if ((sg.tags || []).includes('b')) return 1;
-  return 1.5;
 }
 function gapIdeas(it, i) {
   const g = gapOf(i), used = usedSights();
@@ -2246,6 +2334,7 @@ function renderProgram() {
     ${i === 0 || plan.days[i - 1].stop !== d.stop ? `<div class="day-photo">${placeImg(city)}${creditHTML(city)}</div>` : ''}
     <div class="sec" style="margin-top:6px">${isToday ? 'Heute, ' : ''}${sd ? longDate(addDays(sd, i)) : `Tag ${i + 1} in ${esc(city)}`}<span class="pill">${done} von ${cards.length}</span></div>
     ${cards.length && done === cards.length ? partyHTML('🌅', 'Alles erledigt!', i < lastDay() ? `Weiter geht’s mit Tag ${i + 2}.` : 'Das war der letzte Tag.') : ''}
+    ${(() => { if (!inScope('programm') || d.items.some(x => x.type === 'work')) return ''; const h = hoursOf(sightsOf(d)), r = sightsOf(d).some(isTrip) ? Math.max(FULL_DAY, dayRoom(d, s).hours) : dayRoom(d, s).hours, bad = h > r + 0.5 || (d.kind !== 'full' && sightsOf(d).some(isTrip)); return bad ? '<div class="note warn">Das wird zeitlich knapp: Deine Auswahl braucht mehr Zeit, als dieser Tag bietet.</div>' : ''; })()}
     ${cards.map(cardHTML).join('') || '<p class="hint" style="padding:0 4px">Noch nichts geplant. Tippe auf «+».</p>'}`;
 }
 
@@ -2443,7 +2532,9 @@ const SHEETS = {
     if (k !== 'prog') { const list = (k === 'task' ? TASK_IDEAS : PACK_IDEAS).filter(t => !has(t)); return ['Aus Liste', list.length ? `<p class="hint" style="margin-bottom:12px">Antippen fügt hinzu.</p><div class="chips">${list.map(t => chip(false, 'addIdea', t, '+ ' + esc(t))).join('')}</div>` : '<p class="hint">Du hast schon alles übernommen.</p>']; }
     const stop = state.plan.days[state.day].stop, used = usedSights();
     const list = state.plan.stops[stop].pool.filter(p => !used.has(p.id) && !isAvoided(p));
-    return [`Ideen für ${state.plan.stops[stop].city}`, list.map(p => { const [e, t] = sightTile(p); return rowHTML(e, t, p.name, p.desc || '', 'addSight', p.id); }).join('') || '<p class="hint">Alle Vorschläge für diesen Ort sind schon im Plan.</p>'];
+    const free = freeHours(state.day), fits = p => sightHours(p) <= free;
+    list.sort((x, y) => fits(y) - fits(x));
+    return [`Ideen für ${state.plan.stops[stop].city}`, `<p class="hint" style="margin-bottom:12px">${free >= 1 ? `An diesem Tag sind noch rund ${hhmm(free)} frei.` : 'Dieser Tag ist schon voll.'} Was du wählst, bleibt. Vorschläge, für die keine Zeit mehr ist, fallen weg.</p>` + list.map(p => { const [e, t] = sightTile(p); return rowHTML(e, t, p.name, `${durationText(p)} · ${p.desc || ''}`, 'addSight', p.id); }).join('') || '<p class="hint">Alle Vorschläge für diesen Ort sind schon im Plan.</p>'];
   },
   own() {
     const o = ownDraft; if (!o) return null;
@@ -2473,8 +2564,12 @@ const SHEETS = {
   swap(uid) {
     const f = findItem(uid); if (!f) return null;
     const used = usedSights(), biz = f.d.items.some(x => x.type === 'work');
-    const list = state.plan.stops[f.it.stop].pool.filter(p => !used.has(p.id) && !isAvoided(p)).sort((x, y) => biz ? y.tags.includes('b') - x.tags.includes('b') : 0).slice(0, 4);
-    return ['Anderer Vorschlag', `<p class="hint" style="margin-bottom:12px">Statt «${esc(f.it.title)}». Antippen tauscht.</p>${list.map(p => { const [e, t] = sightTile(p); return rowHTML(e, t, p.name, p.desc || '', 'swapTo', `${uid}|${p.id}`); }).join('') || '<p class="hint">Für diesen Ort gibt es keine weiteren Vorschläge.</p>'}`];
+    const all = state.plan.stops[f.it.stop].pool.filter(p => !used.has(p.id) && !isAvoided(p)).sort((x, y) => biz ? y.tags.includes('b') - x.tags.includes('b') : 0);
+    const day = state.plan.days.indexOf(f.d), free = freeHours(day, f.it), whole = !biz && f.d.kind === 'full';
+    const fit = all.filter(p => sightHours(p) <= free && !isTrip(p)), trips = whole ? all.filter(isTrip) : [];
+    const list = [...fit.slice(0, trips.length ? 3 : 4), ...trips.slice(0, 1)];
+    if (list.length < 4) list.push(...fit.slice(3, 4), ...trips.slice(1, 5 - list.length));
+    return ['Anderer Vorschlag', `<p class="hint" style="margin-bottom:12px">Statt «${esc(f.it.title)}». Antippen tauscht.</p>${list.map(p => { const [e, t] = sightTile(p); return rowHTML(e, t, p.name, isTrip(p) ? 'Ganzer Tag, ersetzt die übrigen Vorschläge' : `${durationText(p)} · ${p.desc || ''}`, 'swapTo', `${uid}|${p.id}`); }).join('') || '<p class="hint">In die freie Zeit an diesem Tag passt kein weiterer Vorschlag.</p>'}`];
   },
   stay(city) {
     const st = state.plan.stops.find(x => x.city === city); if (!st) return null;
@@ -2617,6 +2712,7 @@ Regeln:
 - Wähle die Stationen passend zu Zielen und Reiseform. Land/Region bei Rundreise: sinnvolle Route mit mehreren Orten (mind. 2 Nächte pro Ort, wenn möglich). Bei "ein Standort pro Ziel": genau ein Ort pro Ziel.
 - Die Summe der Nächte entspricht naechte_total (ausser der Wunsch verlangt etwas anderes). Reihenfolge = Reiseroute ab dem Abreiseort.
 - Pro Station 8 bis 12 real existierende Sehenswürdigkeiten oder Aktivitäten, die besten für genau diese Reisenden zuerst. Namen so, wie man sie bei GetYourGuide oder Google Maps findet. Berücksichtige Saison, Kinder, Geschäftstermine, Budget und besondere Wünsche.
+- Ausflüge ausserhalb der Stadt, die einen ganzen Tag brauchen, heissen «Tagesausflug …»; bei halbtägigen steht «Halbtag» in desc.
 - Tags je Aktivität aus: k (Kultur), f (Kulinarik), n (Natur), s (Strand), a (Nachtleben), sh (Shopping), w (Wellness), sp (Aktiv/Sport), kid (familienfreundlich), b (kurz oder abends machbar, passt nach Geschäftsterminen).
 - Reist ein Hund mit (Gruppe \"Mit Hund\" oder \"Mit Haustier\"): hundefreundliche Aktivitäten bevorzugen, Orte mit Hundeverbot meiden und in tips die Einreise- und Transportregeln für Hunde nennen.
 - Schlage nichts vor, was unter auslassen steht (auch keine ähnlichen Orte).
@@ -2857,13 +2953,9 @@ function findItem(uid) {
   return null;
 }
 function usedSights() { return new Set(state.plan.days.flatMap(d => d.items).filter(i => i.type === 'sight').map(i => i.sightId)); }
-function nextSight(stopIdx, preferBiz) {
-  const used = usedSights(); const pool = state.plan.stops[stopIdx].pool.filter(p => !isAvoided(p));
-  return (preferBiz && pool.find(p => !used.has(p.id) && p.tags.includes('b'))) || pool.find(p => !used.has(p.id));
-}
 function sightItem(sg, stop) {
   state.plan.uid++;
-  return { uid: 'i' + state.plan.uid, type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop };
+  return { uid: 'i' + state.plan.uid, type: 'sight', sightId: sg.id, title: sg.name, desc: sg.desc, tags: sg.tags, city: sg.city, query: sg.query, stop, ...(sg.lead ? { lead: true } : {}) };
 }
 function toast(msg) {
   document.querySelectorAll('.toast').forEach(x => x.remove());
@@ -2995,27 +3087,20 @@ const actions = {
   packRestore() { state.hiddenPack = []; render(); },
   addSight(id) {
     const d = state.plan.days[state.day], sg = state.plan.stops[d.stop].pool.find(p => p.id === id); if (!sg) return;
-    const at = d.items.findIndex(x => x.type === 'food' || (d.kind === 'departure' && x.type === 'travel'));
-    d.items.splice(at >= 0 ? at : d.items.length, 0, sightItem(sg, d.stop)); addPick(sg.city, sg.name, state.day); closeSheet(); render(); toast('Ins Programm übernommen');
+    insertSight(d, sightItem(sg, d.stop)); addPick(sg.city, sg.name, state.day); const out = fitDay(state.day); closeSheet(); render(); toast(out.length ? `Übernommen. Aus Zeitgründen entfernt: ${out.map(x => x.title).join(', ')}` : 'Ins Programm übernommen');
   },
   swapTo(v) {
     const [uid, id] = v.split('|'), f = findItem(uid); if (!f) return;
     const sg = state.plan.stops[f.it.stop].pool.find(p => p.id === id); if (!sg) return;
+    const day = state.plan.days.indexOf(f.d);
     unpick(f.it.city, f.it.title, true);
-    f.d.items[f.i] = sightItem(sg, f.it.stop); addPick(sg.city, sg.name, state.plan.days.indexOf(f.d)); closeSheet(); render(); toast(`Neu: ${sg.name}`);
+    f.d.items[f.i] = sightItem(sg, f.it.stop); addPick(sg.city, sg.name, day); fitDay(day, sightHours(f.it) >= HALF_DAY); closeSheet(); render(); toast(`Neu: ${sg.name}`);
   },
   addGap(v) {
     const [uid, id] = v.split('|'), f = findItem(uid); if (!f) return;
     const sg = state.plan.stops[f.it.stop].pool.find(p => p.id === id); if (!sg) return;
     f.d.items.splice(f.i + 1, 0, sightItem(sg, f.it.stop)); addPick(sg.city, sg.name, state.plan.days.indexOf(f.d));
     drawSheet(); render(); toast(`Eingeplant: ${sg.name}`);
-  },
-  swap(uid) {
-    const f = findItem(uid); if (!f) return;
-    const sg = nextSight(f.it.stop, f.d.items.some(x => x.type === 'work'));
-    if (!sg) { toast('Keine weiteren Vorschläge für diesen Ort'); return; }
-    unpick(f.it.city, f.it.title, true);
-    f.d.items[f.i] = sightItem(sg, f.it.stop); addPick(sg.city, sg.name, state.plan.days.indexOf(f.d)); closeSheet(); render(); toast(`Neu: ${sg.name}`);
   },
   remove(uid) { const f = findItem(uid); if (!f) return; if (f.it.type === 'sight') unpick(f.it.city, f.it.title, true); f.d.items.splice(f.i, 1); closeSheet(); render(); },
   exclude(uid) {
