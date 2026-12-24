@@ -1,12 +1,14 @@
 ---
-name: simpx-ui-app
-description: Gestaltet oder überarbeitet eine App im SIMPX-Design-System (Dachmarke „SIMPX – Dein Alltag. Einfach gelöst.“): UI, Mockups, Einstieg, App-Icon, Farbe. Nutzen bei jeder neuen oder bestehenden PACI1/SIMPX-App.
+name: dayezo-ui-app
+description: Gestaltet oder überarbeitet eine App im DAYEZO-Design-System (Dachmarke „DAYEZO – Dein Alltag. Einfach gelöst.“): UI, Mockups, Einstieg, App-Icon, Farbe. Nutzen bei jeder neuen oder bestehenden PACI1/DAYEZO-App.
 ---
 
-# SIMPX UI-App
+# DAYEZO UI-App
 
-SIMPX (Simple Experience) ist die Dachmarke einer App-Familie. Jede App fühlt sich „wie aus einem Guss“ an: gleiche Karten, gleicher Abhak-Kreis, gleiche Tab-Leiste, eigene Farbe und eigene kleine Bildwelt.
-Claim DE: **SIMPX – Dein Alltag. Einfach gelöst.** · International: **SIMPX – Simple Experience. Every Day.**
+DAYEZO («Your **day**, **e**a**z**y and **o**rganized») ist die Dachmarke einer App-Familie, früher SIMPX. Jede App fühlt sich „wie aus einem Guss“ an: gleiche Karten, gleicher Abhak-Kreis, gleiche Tab-Leiste, eigene Farbe und eigene kleine Bildwelt.
+Claim DE: **DAYEZO – Dein Alltag. Einfach gelöst.** · International: **DAYEZO – Your day. Easy and organized.** · FR: **Ton quotidien. Tout simplement.** · IT: **La tua giornata. Più semplice.**
+
+**Name als Präfix:** DAYEZO Garten, DAYEZO Meds, DAYEZO Ferien, DAYEZO TV-Replay, DAYEZO Ausschnitte, DAYEZO Neu im Stream, DAYEZO Streaming-CH. Der volle Name steht unter «Mehr», im Manifest (`name`) und auf der Webseite. Unter dem Icon (`short_name`) und klein über der Begrüssung bleibt der kurze App-Name. Immer DAYEZO in Grossbuchstaben, nie SIMPX.
 
 ## Ablauf für eine neue oder bestehende App
 
@@ -54,7 +56,7 @@ Alle Farben haben mindestens 3:1 Kontrast zu Weiss und zu #121315. Eine vergeben
 - Radien: Karte 16 px, Kachel 14 px, Kopfkarte 24 px, Knöpfe 18 px, „+“ 22 px.
 - Schrift: **Fredoka 600** für Titel und Abschnitte, **Nunito 600/800** für Text. Emoji über Systemschrift (Noto Color Emoji als Fallback).
 - Raster: Seitenrand 16 px, 8-px-Raster. Seitentitel 28 px, Abschnitt 17 px, Kartentitel 16.5 px/800, Statuszeile 14 px/600.
-- Fertiges CSS liegt in `assets/simpx-tokens.css` (Klassen `sx-card`, `sx-check`, `sx-tabbar`, `sx-fab`, `sx-primary` usw.; App über `data-app="…"`, Modus über `data-theme="dark"`). Fehlt die Datei, die Werte oben direkt verwenden.
+- Fertiges CSS liegt in `assets/dayezo-tokens.css` (Klassen `sx-card`, `sx-check`, `sx-tabbar`, `sx-fab`, `sx-primary` usw.; App über `data-app="…"`, Modus über `data-theme="dark"`). Fehlt die Datei, die Werte oben direkt verwenden.
 
 ## Komponenten
 
@@ -72,7 +74,7 @@ Alle Farben haben mindestens 3:1 Kontrast zu Weiss und zu #121315. Eine vergeben
 - **Chips:** 36 px, Radius 18, Karte mit Schatten; aktiv = Textfarbe gefüllt.
 - **Erfolgsmoment:** Wenn alle fälligen Karten erledigt sind: Feier-Karte mit Konfetti, grossem Emoji, „Alles erledigt!“, nächster Termin und Serie („🔥 6 Tage in Folge“).
 - **Beispieldaten:** neutrale Info-Karte „Das sind Beispiele · Ausblenden“; verschwinden mit dem ersten eigenen Eintrag. Keine separate Demo-Seite.
-- **SIMPX-Marke in der App:** Splash-Screen (Zeichen + SIMPX + Claim auf #121315), kleine Marke (Zeichen 22 px + „SIMPX“ Fredoka 16) über dem Titel im Willkommen-Screen. Sonst keine Marke in der UI.
+- **DAYEZO-Marke in der App:** Splash-Screen (Zeichen + DAYEZO + Claim auf #121315), kleine Marke (Zeichen 22 px + „DAYEZO“ Fredoka 16) über dem Titel im Willkommen-Screen. Sonst keine Marke in der UI.
 
 ## Einstieg (für alle Apps gleich)
 
@@ -94,12 +96,12 @@ Du-Form, kurz, warm, konkret. Ein Emoji pro Titel ist erlaubt, nicht in Statusze
 - **3D-Touch:** dunklere Kante unter dem Symbol (gleiche Form, App-Farbe −42 %, 16 px nach unten versetzt), weicher Schatten (dy 34, Unschärfe 30), Wölbung der Kachel (oben +28 % Weiss, unten +22 % Schwarz), feine helle Innenkante.
 - **Varianten:** Hell, Dunkel (dunkle Kachel #2A2D31→#141517, Symbol in aufgehellter App-Farbe), Getönt (iOS, Symbol hellgrau auf schwarz).
 - **Export:** je Variante 1024-px-PNG quadratisch **ohne** Eckenrundung (das System rundet) + SVG. In Mockups mit Rundung 22,5 % zeigen.
-- Prüfen auf Homescreen hell und dunkel, im SIMPX-Ordner und in 29, 40 und 60 px. Name unter dem Icon kurz halten (≤ 12 Zeichen, z. B. „Garten“).
+- Prüfen auf Homescreen hell und dunkel, im DAYEZO-Ordner und in 29, 40 und 60 px. Name unter dem Icon kurz halten (≤ 12 Zeichen, z. B. „Garten“).
 - Generator: `assets/icons.py` (Funktion `icon(app, farbe, mode, rounded)`); neue Symbole in `glyph()` ergänzen.
 
-## SIMPX-Zeichen
+## DAYEZO-Zeichen
 
-Der Abhak-Kreis mit Häkchen; der Ring besteht aus sechs Bögen in den sechs ersten App-Farben (Grün, Amber, Petrol, Rot, Violett, Indigo, im Uhrzeigersinn ab oben). Wortmarke „SIMPX“ in Fredoka 600. Auf hell: schwarz #16181D, auf dunkel: #F2F3F5. Dateien: `assets/simpx-zeichen.svg`, `assets/simpx-zeichen-dunkel.svg`, Code in `assets/brand.py`.
+Der Abhak-Kreis mit Häkchen; der Ring besteht aus sechs Bögen in den sechs ersten App-Farben (Grün, Amber, Petrol, Rot, Violett, Indigo, im Uhrzeigersinn ab oben). Wortmarke „DAYEZO“ in Fredoka 600. Auf hell: schwarz #16181D, auf dunkel: #F2F3F5. Dateien: `assets/dayezo-zeichen.svg`, `assets/dayezo-zeichen-dunkel.svg`, Code in `assets/brand.py`.
 
 ## Mockups rendern (wenn kein Design-Tool vorhanden)
 

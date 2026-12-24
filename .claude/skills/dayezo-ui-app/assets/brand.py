@@ -7,6 +7,6 @@ def symbol(size=48, check="#16181D", bg=None, sw=None):
     return f'<svg width="{size}" height="{size}" viewBox="0 0 48 48">{b}{arcs}<path d="M16 24.5l5.5 5.5L32.5 18.5" fill="none" stroke="{check}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 def logo(h=48, color="#16181D", gap=None):
     gap=gap if gap is not None else int(h*.28)
-    return f'<span style="display:inline-flex;align-items:center;gap:{gap}px">{symbol(h,color)}<span style="font-family:Fredoka;font-weight:600;font-size:{int(h*0.95)}px;letter-spacing:.01em;color:{color};line-height:1">SIMPX</span></span>'
+    return f'<span style="display:inline-flex;align-items:center;gap:{gap}px">{symbol(h,color)}<span style="font-family:Fredoka;font-weight:600;font-size:{int(h*0.95)}px;letter-spacing:.01em;color:{color};line-height:1">DAYEZO</span></span>'
 def mini(color="var(--text)"):
-    return f'<div style="display:flex;align-items:center;gap:7px;margin-bottom:12px">{symbol(22,color,sw=6.5)}<span style="font-family:Fredoka;font-weight:600;font-size:16px;letter-spacing:.04em;color:{color}">SIMPX</span></div>'
+    return f'<div style="display:flex;align-items:center;gap:7px;margin-bottom:12px">{symbol(22,color,sw=6.5)}<span style="font-family:Fredoka;font-weight:600;font-size:16px;letter-spacing:.04em;color:{color}">DAYEZO</span></div>'

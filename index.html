@@ -1,10 +1,10 @@
 <title>Ferienplaner</title>
-<meta name="claude:search" content="Ein Ferienplaner als Web-App: Schritt für Schritt Reiseziel, Reiseart, Anreise und Wünsche angeben und einen Tagesplan mit Sehenswürdigkeiten, Verbindungen und Hotel-Vorschlägen erhalten. Helles, freundliches SIMPX-Design mit Karten zum Abhaken, Packliste und Ortsfotos. Ähnlich einem Reiseplaner oder Trip-Planer mit Links zu Buchungsplattformen.">
+<meta name="claude:search" content="Ein Ferienplaner als Web-App: Schritt für Schritt Reiseziel, Reiseart, Anreise und Wünsche angeben und einen Tagesplan mit Sehenswürdigkeiten, Verbindungen und Hotel-Vorschlägen erhalten. Helles, freundliches DAYEZO-Design mit Karten zum Abhaken, Packliste und Ortsfotos. Ähnlich einem Reiseplaner oder Trip-Planer mit Links zu Buchungsplattformen.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* SIMPX-Design: helle Karten, App-Farbe nur für aktiven Tab, „+“ und Fälliges. Tokens siehe .claude/skills/simpx-ui-app */
+/* DAYEZO-Design: helle Karten, App-Farbe nur für aktiven Tab, „+“ und Fälliges. Tokens siehe .claude/skills/dayezo-ui-app */
 @font-face { font-family: Fredoka; src: url(fonts/fredoka-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: Nunito; src: url(fonts/nunito-latin-600-normal.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: Nunito; src: url(fonts/nunito-latin-800-normal.woff2) format("woff2"); font-weight: 700 800; font-display: swap; }
@@ -1059,7 +1059,7 @@ function defaultState() {
     partStatus: { logistik: 'offen', programm: 'offen' },
     hiddenProviders: [],
     plan: null,
-    // Seit dem SIMPX-Design
+    // Seit dem DAYEZO-Design
     v: 2, started: false, example: false,
     tab: 'reise', day: 0,
     marks: {},       // Schlüssel -> { s: 'done' | 'wait', d: Datum }
@@ -1844,7 +1844,7 @@ const ICONS = {
 };
 const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
-// Illustration und Marke aus dem SIMPX-Skill (assets/art.py, assets/brand.py)
+// Illustration und Marke aus dem DAYEZO-Skill (assets/art.py, assets/brand.py)
 const ART_TRAVEL = '<svg aria-hidden="true" viewBox="0 0 358 150" width="100%" height="100%" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-1)"/><stop offset="1" style="stop-color:var(--sky-2)"/></linearGradient></defs><rect width="358" height="150" fill="url(#sky)"/><circle cx="268" cy="70" r="26" fill="#FFC85C"/><circle cx="268" cy="70" r="38" fill="#FFC85C" opacity=".22"/><path d="M0 104 C50 80 90 84 140 96 S240 78 358 92 V150 H0Z" fill="#F3D9A4"/><path d="M0 118 C70 100 140 108 200 116 S300 104 358 110 V150 H0Z" fill="#E8C27E"/><rect x="0" y="128" width="358" height="22" fill="#7CCBDB"/><path d="M0 132 q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/><g transform="translate(52 96)"><rect x="-1.5" y="0" width="3" height="10" fill="#7A5C3E"/><path d="M0 -38 C6 -22.8 6 -4 0 2 C-6 -4 -6 -22.8 0 -38z" fill="#2F7D55"/></g><g transform="translate(66 100)"><rect x="-1.5" y="0" width="3" height="10" fill="#7A5C3E"/><path d="M0 -30 C6 -18.0 6 -4 0 2 C-6 -4 -6 -18.0 0 -30z" fill="#2F7D55"/></g><g transform="translate(150 100)"><rect x="-1.5" y="0" width="3" height="10" fill="#7A5C3E"/><path d="M0 -34 C6 -20.4 6 -4 0 2 C-6 -4 -6 -20.4 0 -34z" fill="#2F7D55"/></g><g transform="translate(164 102)"><rect x="-1.5" y="0" width="3" height="10" fill="#7A5C3E"/><path d="M0 -26 C6 -15.6 6 -4 0 2 C-6 -4 -6 -15.6 0 -26z" fill="#2F7D55"/></g><rect x="96" y="80" width="30" height="22" fill="#FFF4E8"/><path d="M92 82 L111 68 130 82z" fill="#E07A5F"/><rect x="106" y="90" width="8" height="12" fill="#C98E6B"/><path d="M30 40 C110 10 180 20 230 44" fill="none" stroke="#00809D" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" opacity=".55"/><g transform="translate(232 44) rotate(20)"><path d="M-14 0 L14 0 M0 0 L-6 -10 M0 0 L-6 10 M-12 0 L-16 -5 M-12 0 L-16 5" stroke="var(--plane)" stroke-width="3.5" stroke-linecap="round"/></g><g transform="translate(320 122)"><path d="M0 0 L0 -26 L16 -4z" fill="#fff"/><path d="M-12 2 H18 L12 8 H-6z" fill="#E07A5F"/></g></svg>';
 const MARK = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="#2E8B57" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="11.89 125.66" stroke-dashoffset="-0.00" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#D97724" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="11.89 125.66" stroke-dashoffset="-20.94" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#00809D" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="11.89 125.66" stroke-dashoffset="-41.89" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#D62839" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="11.89 125.66" stroke-dashoffset="-62.83" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#9B3FD1" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="11.89 125.66" stroke-dashoffset="-83.78" transform="rotate(-90 24 24)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#3F5BD9" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="11.89 125.66" stroke-dashoffset="-104.72" transform="rotate(-90 24 24)"/><path d="M16 24.5l5.5 5.5L32.5 18.5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -2233,7 +2233,7 @@ function render() {
   save();
 }
 
-/* Kopf: rechts immer die Hilfe. Auf dem Startbildschirm, in allen SIMPX-Apps gleich: App-Name, Begrüssung, Datum */
+/* Kopf: rechts immer die Hilfe. Auf dem Startbildschirm, in allen DAYEZO-Apps gleich: App-Name, Begrüssung, Datum */
 const HELP_BTN = '<button type="button" class="help" data-action="openSheet" data-value="privacy">Hilfe</button>';
 const head = (h, p) => `<header class="page-head"><div class="hrow"><h1>${h}</h1>${HELP_BTN}</div><p>${p}</p></header>`;
 function startHead() {
@@ -2266,7 +2266,7 @@ function renderIdeas() {
 function renderWelcome() {
   const draft = state.dest.items.length > 0;
   return `<div class="welcome"><div class="art">${ART_TRAVEL}</div>
-    <div class="copy"><div class="mark">${MARK}SIMPX</div>
+    <div class="copy"><div class="mark">${MARK}DAYEZO</div>
       <h1>Ferien planen, die zu dir passen 🧳</h1>
       <p>Sag, wohin und mit wem. Du bekommst einen Vorschlag für Anreise, Unterkunft und Programm.</p>
       <div class="pills"><span>🗺️ Ziel oder Rundreise</span><span>👨‍👩‍👧 Für alle Mitreisenden</span><span>✅ Checkliste inklusive</span></div></div>
@@ -2354,7 +2354,7 @@ function renderPack() {
 
 function renderMore() {
   const L2 = inScope('logistik');
-  return `${head('Mehr', 'Ferienplaner von SIMPX')}
+  return `${head('Mehr', 'DAYEZO Ferien')}
     <div class="sec">Deine Reise</div>
     ${rowHTML('✏️', 'sky', 'Angaben bearbeiten', 'Ziel, Mitreisende, Datum, Wünsche', 'edit', '0')}
     ${rowHTML('🎛️', 'leaf', 'Vorschlag anpassen', 'Tempo, Budget, Stationen, Nächte', 'openSheet', 'refine')}
@@ -3313,12 +3313,12 @@ window.addEventListener('appinstalled', () => { installEvt = null; toast('Ferien
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
   const el = document.createElement('div');
   el.className = 'splash'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `${MARK.replace('width="22" height="22"', 'width="84" height="84"')}SIMPX<small>Dein Alltag. Einfach gelöst.</small>`;
+  el.innerHTML = `${MARK.replace('width="22" height="22"', 'width="84" height="84"')}DAYEZO<small>Dein Alltag. Einfach gelöst.</small>`;
   document.body.appendChild(el); setTimeout(() => el.remove(), 1100);
 }
 
 /* ---------- Start ---------- */
-// Reisen aus der Version vor dem SIMPX-Design übernehmen
+// Reisen aus der Version vor dem DAYEZO-Design übernehmen
 function migrate(raw) {
   if (!raw || raw.v) return;
   state.started = state.dest.items.length > 0 || state.step > 0;
