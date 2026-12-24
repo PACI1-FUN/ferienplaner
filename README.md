@@ -34,6 +34,8 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 
 **Vorschlag anpassen:** Tempo, Budget, Interessen, Nächte pro Station, Stationen hinzufügen/weglassen, neue Ideen; Anbieter überall ausblendbar. KI-Plan und Anpassungen per Freitext über Claude nur in der veröffentlichten Version (Capability `sample`)
 
+**Zeitlogik:** Jeder Programmpunkt hat eine grobe Dauer inklusive Weg, jeder Tag ein Zeitbudget je nach Tempo und Fahrzeit. Ein Tagesausflug füllt seinen Tag allein und kommt erst nach einem vollen Tag in der Stadt. Städte beginnen mit einer Stadtrundfahrt (kleinere Orte mit einem Altstadt-Rundgang); bei später Ankunft am nächsten Tag. Wählt man selbst etwas, fallen Vorschläge weg, für die keine Zeit bleibt.
+
 **Mehr Vorschläge:** grosse Städte haben 15–30 Programmpunkte; reicht das für den Aufenthalt nicht, ergänzt die App online aus Wikipedia und zuletzt mit allgemeinen Ideen
 
 **Rundreisen:** Regionen und Länder mit mehreren Orten (z.B. Toskana: Florenz, Siena, Lucca, San Gimignano, Pisa); bei einer Rundreise werden die Nächte auf mehrere Stationen verteilt
