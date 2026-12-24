@@ -55,7 +55,7 @@ def main():
     render_icons(OUT)
 
     manifest = {
-        'name': 'Ferienplaner', 'short_name': 'Ferienplaner', 'lang': 'de',
+        'name': 'DAYEZO Ferien', 'short_name': 'Ferienplaner', 'lang': 'de',
         'description': 'Ferien Schritt für Schritt planen – Reiseziel, Anreise, Unterkunft und Programm.',
         'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
         'background_color': SPLASH, 'theme_color': THEME,
