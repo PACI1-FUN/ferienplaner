@@ -44,7 +44,7 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 
 **PDF:** „PDF erstellen“ erzeugt den Reiseplan als PDF (auch offline, jsPDF in `vendor/`); auf dem Handy öffnet sich das Teilen-Menü (Drucken, In Dateien sichern, Senden). „Drucken“ erscheint nur, wo der Browser drucken kann
 
-**Design:** SIMPX-Design-System (`.claude/skills/simpx-ui-app/`), App-Farbe Petrol #00809D, hell und dunkel, Schriften Fredoka und Nunito lokal in `fonts/` (SIL Open Font License)
+**Design:** DAYEZO-Design-System (`.claude/skills/dayezo-ui-app/`), App-Farbe Petrol #00809D, hell und dunkel, Schriften Fredoka und Nunito lokal in `fonts/` (SIL Open Font License)
 
 **Anbieter-Links:** Booking.com, Hotels.com, Airbnb, GetYourGuide, Uber, Google Flights, Skyscanner, Trainline, SBB, DB, FlixBus, Rentalcars, Direct Ferries, Tripadvisor, Google Maps
 
@@ -75,6 +75,6 @@ Lokal testen: `cd webapp && python3 -m http.server 8765`, dann http://localhost:
 
 ## Neu veröffentlichen
 
-Claude-Version: `python3 tools/build_artifact.py` erzeugt `build/artifact.html` (vollständiges HTML-Dokument), das als `index.html` des Artifacts veröffentlicht wird. Fotos liegen dort schon und werden nur bei Änderungen neu hochgeladen; die Schriften aus `fonts/` müssen seit dem SIMPX-Design einmal mit hochgeladen werden.
+Claude-Version: `python3 tools/build_artifact.py` erzeugt `build/artifact.html` (vollständiges HTML-Dokument), das als `index.html` des Artifacts veröffentlicht wird. Fotos liegen dort schon und werden nur bei Änderungen neu hochgeladen; die Schriften aus `fonts/` müssen seit dem DAYEZO-Design einmal mit hochgeladen werden.
 
 Im Claude-Chat das Artifact mit `index.html`, allen `img/*.jpg` und `fonts/*.woff2` als Dateien unter derselben URL aktualisieren.
