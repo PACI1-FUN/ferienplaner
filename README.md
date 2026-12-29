@@ -46,6 +46,8 @@ Web-App zur Ferienplanung in einer einzigen Datei (`index.html`) plus Ortsfotos 
 
 **PDF:** „PDF erstellen“ erzeugt den Reiseplan als PDF (auch offline, jsPDF in `vendor/`); auf dem Handy öffnet sich das Teilen-Menü (Drucken, In Dateien sichern, Senden). „Drucken“ erscheint nur, wo der Browser drucken kann
 
+**Sprache:** Auswahl beim ersten Start und unter Mehr (Deutsch, Englisch, Französisch, Italienisch), gespeichert unter `ferienplaner.sprache`. Übersetzt sind bisher nur die Sprachauswahl und der DAYEZO-Eintrag ganz am Ende von Mehr (Skript `DZ`)
+
 **Design:** DAYEZO-Design-System (`.claude/skills/dayezo-ui-app/`), App-Farbe Petrol #00809D, hell und dunkel, Schriften Fredoka und Nunito lokal in `fonts/` (SIL Open Font License)
 
 **Anbieter-Links:** Booking.com, Hotels.com, Airbnb, GetYourGuide, Uber, Google Flights, Skyscanner, Trainline, SBB, DB, FlixBus, Rentalcars, Direct Ferries, Tripadvisor, Google Maps
